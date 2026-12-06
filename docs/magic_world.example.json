@@ -1,0 +1,8 @@
+{
+  "_comment": "Bölüm 1 (Magic World) için mini-oyun kayıtları. Değerleri kendi emülatör çözünürlüğünüze göre tools/calibrate.py ile doldurun. Aşağıdakiler ÖRNEK yer tutuculardır.",
+  "minigames": {
+    "bug_puzzle":   {"type": "lights", "rows": 3, "cols": 3, "board": [620, 250, 360, 360]},
+    "chest_pipes":  {"type": "pipes",  "rows": 4, "cols": 4, "board": [560, 200, 480, 480], "open_edges": [[0,0,8],[3,3,2]]},
+    "bonfire_slide":{"type": "sliding","rows": 3, "cols": 3, "board": [600, 220, 400, 400], "preview": [1100, 220, 200, 200]}
+  }
+}

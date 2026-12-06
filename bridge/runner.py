@@ -1,0 +1,137 @@
+import importlib
+import json
+import time
+import uuid
+from copy import deepcopy
+from pathlib import Path
+
+import cv2
+from .env import TrickyDoorsEnv
+from .schema import validate
+from models import POLICIES
+
+
+def run(game, guard, policies, steps, episode, split, log, delay=.7,
+        *, preview=False, simulated=False, frames=None, popups=()):
+    env = TrickyDoorsEnv(game, guard, episode, split, delay, popups)
+
+    def emit(**event):
+        print(json.dumps(event, allow_nan=False), file=log, flush=True)
+
+    try:
+        current = env.reset()
+        for i in range(steps + 1):
+            obs, frame = current
+            if i == 0:
+                print("BGR:", frame.shape, "size:", obs["size"])
+            obs['simulated'] = simulated
+            if frames is not None:
+                relative = Path("frames") / (obs["id"] + ".png")
+                dest = frames / relative
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                ok, png = cv2.imencode(".png", frame)
+                if not ok:
+                    raise RuntimeError("Frame encoding failed")
+                dest.write_bytes(png.tobytes())
+                obs["frame"] = relative.as_posix()
+            emit(observation=obs)
+            if i == steps:
+                break
+            for name, policy in policies:
+                action = deepcopy(policy(deepcopy(obs), frame.copy()))
+                if action is not None:
+                    break
+            else:
+                name, action = "abstain", {"id": obs["id"], "op": "stop"}
+            validate(action, obs["id"], obs["size"])
+            print(name, action)
+            if preview:
+                emit(proposal=action, policy=name)
+                if action["op"] != "stop":
+                    action = {"id": obs["id"], "op": "wait"}
+                name = "preview"
+            emit(decision=action, policy=name)
+            current = env.step(action, name)
+            if current is None:
+                break
+    except RuntimeError as exc:
+        emit(error=str(exc))
+        raise
+
+
+def add_command(commands):
+    p = commands.add_parser("live", help="Preview team models on Steam or --mock")
+    p.add_argument("--apply", action="store_true", help="Execute proposals (default: preview)")
+    p.add_argument("--mock", action="store_true", help="Use simulated room without Steam")
+    p.add_argument("--frames", action="store_true", help="Save PNG frames beside JSONL")
+    p.add_argument("--policy", action="append", help="Ordered module:function override")
+    p.add_argument("--steps", type=int, default=1)
+    p.add_argument("--episode", type=int, choices=range(1,26))
+    p.add_argument("--split", choices=["probe","train","eval"], default="probe")
+    p.add_argument("--out", type=Path, default=Path("data/live"))
+    p.set_defaults(f=execute)
+
+
+def execute(a):
+    if a.steps < 1 or (a.split != "probe" and
+                        (a.episode is None or a.mock or not a.apply)):
+        raise SystemExit("Positive steps required. train/eval require Steam --apply --episode")
+    policies = []
+    for spec in a.policy or POLICIES:
+        module, func = spec.split(":")
+        policies.append((spec, getattr(importlib.import_module(module), func)))
+    popups = []
+    for path in Path("data/templates/popups").glob("*.png"):
+        template = cv2.imread(str(path))
+        if template is None:
+            raise ValueError(f"Invalid popup template: {path}")
+        popups.append((path.name, template))
+
+    def session(game, guard):
+        a.out.mkdir(parents=True, exist_ok=True)
+        if a.split != "probe":
+            tag = a.out / f"episode-{a.episode}.split"
+            try:
+                with tag.open("x") as f:
+                    f.write(a.split)
+            except FileExistsError:
+                if tag.read_text() != a.split:
+                    raise ValueError("Episode already assigned to another split")
+        path = a.out / (uuid.uuid4().hex + ".jsonl")
+        print(path, "APPLY" if a.apply else "PREVIEW")
+        with path.open("x", encoding="utf-8") as log:
+            run(game, guard, policies, a.steps, a.episode, a.split, log,
+                delay=0 if a.mock else .7, preview=not a.apply, simulated=a.mock,
+                frames=a.out if a.frames else None, popups=popups)
+
+    if a.mock:
+        from tests.fake_game import FakeGame
+        a.out = a.out / "mock"
+        return session(FakeGame(), lambda: None)
+
+    import subprocess
+    from interface.windows_game import WindowsGame, user32
+
+    game = WindowsGame(launch=False)
+    try:
+        hwnd = int(subprocess.check_output(["powershell.exe", "-NoProfile", "-Command",
+                                            "(Get-Process TrickyDoors).MainWindowHandle"]))
+        if not hwnd:
+            raise RuntimeError("Open Tricky Doors first")
+        game.hwnd = hwnd
+        if user32.IsIconic(hwnd):
+            user32.ShowWindow(hwnd, 9)
+        game.focus()
+        time.sleep(.4)
+        rect = game._client_rect()
+        # Match the capture and input dimensions to the client area.
+        game.W, game.H = rect[2:]
+
+        def guard():
+            if (user32.GetForegroundWindow() != hwnd or user32.IsIconic(hwnd)
+                    or min(rect[2:]) < 50 or game._client_rect() != rect):
+                raise RuntimeError("Game lost focus or window geometry changed")
+
+        session(game, guard)
+    finally:
+        game.sct.close()

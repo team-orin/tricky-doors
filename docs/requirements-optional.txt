@@ -1,0 +1,11 @@
+numpy>=1.24
+opencv-python>=4.8
+# Otomasyon arka uçları (ihtiyaca göre):
+mss>=9.0          # PC ekran yakalama (Steam sürümü)
+pyautogui>=0.9    # PC tıklama
+# ADB arka ucu için Python paketi gerekmez; Android platform-tools kurulu olmalı (adb komutu PATH'te).
+# VLM danışmanı (opsiyonel, ileri yöntem):
+openai>=1.30
+# Test:
+pytest>=7
+pytesseract>=0.3  # opsiyonel: yüzdeyi OCR ile okumak (Tesseract-OCR Windows kurulumu gerekir)

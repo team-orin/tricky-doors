@@ -1,0 +1,4 @@
+{
+  "_comment": "Bölüm seçim ekranında yüzde yazısının kutusu [x,y,w,h] (1600x900 mantıksal koordinat). tools/calibrate.py ile ölçün. Boş bırakılırsa VLM okur.",
+  "percent_regions": {}
+}
