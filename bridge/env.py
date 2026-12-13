@@ -93,7 +93,16 @@ class TrickyDoorsEnv:
             return None
         if op in ("tap", "drag"):
             if change_ratio(self.frame, self.read()) > .20:
-                raise RuntimeError("Scene changed during inference")
+                # Re-read briefly on live captures to ignore 1-2 frame GPU/DWM mid-render buffer tears.
+                settled = False
+                if self.delay > 0:
+                    for _ in range(3):
+                        time.sleep(.1)
+                        if change_ratio(self.frame, self.read()) <= .20:
+                            settled = True
+                            break
+                if not settled:
+                    raise RuntimeError("Scene changed during inference")
             self.guard()
             getattr(self.game, op)(*args)
         time.sleep(self.delay)
