@@ -1,0 +1,9 @@
+episode,title,start_percent,end_percent,gain_points,attempted
+1,Locked Apartment,0,55,55,yes
+2,Amusement Park,6,6,0,no
+3,Secluded Island,0,0,0,no
+4,Magic World,0,0,0,no
+5,Floating Islands,100,100,0,no
+6,Museum,0,0,0,no
+7,Hospital,0,0,0,no
+8,Theater,0,0,0,no

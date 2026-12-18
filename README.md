@@ -4,7 +4,7 @@ Bu proje, bir yapay zekâ modelinin Steam’de açık olan Tricky Doors oyununu 
 
 Açık oyun penceresini modele bağlamak için `python main.py live` komutunu çalıştırın. **Varsayılan olarak yalnızca öneriler gösterilir.** Hamleleri oyunda uygulamak için `--apply` ekleyin.
 
-[Sınıf demosu ve puan denetimi](docs/DEMO_TR.md) · [Kurulum](#kurulum) · [İlk deneme](#ilk-deneme) · [Model girdileri](#model-girdileri) · [Model çıktıları](#model-çıktıları) · [Yeni model ekleme](#yeni-model-ekleme) · [Steam üzerinde oynatma](#steam-üzerinde-oynatma) · [PDF rehberi](docs/Tricky_Doors_Model_Baglantisi.pdf)
+[Kurulum](#kurulum) · [İlk deneme](#ilk-deneme) · [Proje ve dosya yapısı](#proje-ve-dosya-yapısı) · [Model seçimi](#model-seçimi) · [Steam üzerinde oynatma](#steam-üzerinde-oynatma) · [Yeni model ekleme](#yeni-model-ekleme)
 
 ## Kurulum
 
@@ -21,7 +21,7 @@ $env:PYTHONUTF8 = "1"
 & $py main.py --version
 ```
 
-Aşağıdaki komutları proje klasöründe çalıştırın. Yeni bir PowerShell penceresi açarsanız `$py` ve `$env:PYTHONUTF8` değişkenlerini yeniden tanımlayın. Modelinizin ek bağımlılıklarını da aynı sanal ortama kurun.
+Aşağıdaki komutları proje klasöründe çalıştırın. Yeni bir PowerShell penceresi açarsanız `$py` ve `$env:PYTHONUTF8` değişkenlerini yeniden tanımlayın. Modelinizin ek bağımlılıklarını da aynı sanal ortama kurun. Yerel kullanım için aynı PowerShell oturumunda `$env:TRICKY_VLM = "0"` ayarlayın.
 
 ## İlk deneme
 
@@ -33,13 +33,76 @@ Program, `--mock` seçeneğiyle bellekte basit bir oda çizer. Örneğin çekmec
 & $py main.py live --mock --policy experiments.demo:decide
 ```
 
-Terminalde `PREVIEW`, görüntü boyutu ve `tap` önerisi görünür. [Örnek model](models/demo.py) gözlemdeki ilk aday noktayı seçer. Aynı hamleyi simülasyonda uygulamak için şu komutu kullanın.
+Terminalde `PREVIEW`, görüntü boyutu ve `tap` önerisi görünür. [Örnek model](experiments/demo.py) gözlemdeki ilk aday noktayı seçer. Aynı hamleyi simülasyonda uygulamak için şu komutu kullanın.
 
 ```powershell
 & $py main.py live --mock --policy experiments.demo:decide --apply --steps 1
 ```
 
 İki komut da gerçek fareyi kullanmaz. `experiments.demo` yalnızca simülasyonda hamle önerir.
+
+## Proje ve dosya yapısı
+
+`main.py live` bir kare alır, gözlem hazırlar ve seçilen politikaları sırayla çağırır. **Politika**, ekrandaki durumu yorumlayarak bir eylem önerir. **Çözücü**, belirli bir bulmacanın kurallarıyla çalışır. Örneğin `models/apartment.py` renkli taşları ve rayları okur. `solvers/chips.py` bu dizilim için hamleleri hesaplar. Politika ilk hamleyi ekran koordinatına çevirir. Sonraki kararda güncel kare okunur.
+
+| Yol | Görevi |
+|---|---|
+| `main.py`, `VERSION`, `requirements.txt` | Komut satırı, sürüm ve temel Python bağımlılıkları. |
+| `interface/device.py`, `interface/windows_game.py` | Aygıt arayüzü, Windows oyun penceresi, görüntü yakalama ve fare hareketleri. |
+| `bridge/runner.py`, `env.py`, `schema.py` | Karar döngüsü, ortam bağlantısı ve hamle doğrulama. |
+| `bridge/sampling.py`, `layout.json`, `demo.py` | Görüntü seçimi, arayüz bölgeleri ve simülasyon. |
+| `perception/screen.py`, `ocr.py`, `minigame_parsers.py` | Sahne farkı, metin okuma ve bulmaca hücrelerini ayırma. |
+| `models/` | Görüntüyü eyleme çeviren politikalar ve vezir tanımada kullanılan `queens.csv` örnekleri. |
+| `solvers/` | Arama, kısıt çözme ve bulmacaya özgü durum geçişleri. |
+| `agent/autopilot.py`, `explorer.py`, `minigame_runner.py` | Ayrı otopilot döngüsü, keşif ve mini oyun yönetimi. |
+| `vlm/advisor.py` | İsteğe bağlı görsel dil modeli bağlantısı. |
+| `experiments/` | Simülasyon, alternatif keşif yaklaşımları ve kayıt temelli deneyler. |
+| `data/episodes/`, `data/live/` | Bölüm ayarları ve çalıştırma sırasında üretilen yerel oturum kayıtları. |
+| `evaluation/`, `tests/`, `tools/` | Politika karşılaştırmaları, tekrar oynatma, otomatik testler ve yardımcı araçlar. |
+
+## Model seçimi
+
+[Varsayılan sıra](models/__init__.py) aşağıdaki ilk sekiz satırdır. `None` döndüren politika sırayı bir sonrakine bırakır. `stop` ise geçerli bir karardır ve oturumu durdurur. Tek bir politikayı denemek için `--policy` ile aşağıdaki adı verin. Birden fazla `--policy` kullanırsanız karar sırasını komuttaki sıra belirler.
+
+| Politika | Nasıl çalışır? |
+|---|---|
+| `models.lights:decide` | Işık tablosunu algılar ve açık/kapalı durumları GF(2) üzerinde doğrusal denklemlerle çözer. |
+| `models.lockpick:decide` | Kilit pimlerinin durumlarını izler ve geri bildirimden doğru basma sırasını öğrenir. |
+| `models.apartment:decide` | Birinci bölümde vezirler için geri izleme, renkli taşlar için genişlik öncelikli arama (BFS), bakır borular için dönüş maliyetine göre yol arama kullanır. |
+| `models.escape:decide` | Birinci bölümde buzlu pencere ve envanter durumuna göre eşya kullanımını planlar. |
+| `models.puzzles:decide` | Vezir tahtasını veya bölüm ayarlarıyla tanımlanmış boru, kaydırma ve ışık tablolarını ilgili çözücüye yönlendirir. |
+| `models.vlm_agent:decide` | Gemini yapılandırılmışsa sahne ve envanterden hedef önerir. Çevrimdışı kullanımda kapatın. |
+| `models.explorer_policy:decide` | Denenmemiş hedefleri, ziyaret edilen sahneleri ve eşya denemelerini izler. Bilinen sahneler arasında BFS ile rota arar. |
+| `models.ranker:decide` | Görsel belirginlik, yenilik ve önceki tıklamaların sonuçlarından öğrenilen puanla adayları sıralar. |
+| `models.wheel:decide` | Açıkça seçildiğinde renkli bağlantıları okur ve yer değiştirecek parçaları sırayla seçer. |
+
+PowerShell’de çevrimdışı örnekler için `TRICKY_VLM=0` kullanın. Aşağıdaki ilk komut yalnızca daire politikasını, ikinci komut önce daire sonra genel keşif politikasını dener. İkisi de önizlemedir.
+
+```powershell
+$env:TRICKY_VLM = "0"
+& $py main.py live --episode 1 --policy models.apartment:decide
+& $py main.py live --episode 1 --policy models.apartment:decide --policy models.explorer_policy:decide
+```
+
+Gemini kullanacaksanız `GEMINI_API_KEY` veya `GOOGLE_API_KEY` değerini yerel ortamda tanımlayıp `TRICKY_VLM=1` ayarlayın ve `--policy models.vlm_agent:decide` seçin. Bu modda oyun görüntüleri dış servise gönderilebilir ve API maliyeti oluşabilir. Anahtarları Git’e eklemeyin. `ranker.py` için isteğe bağlı görsel danışmanın adresi ve modeli `TRICKY_VLM_URL` ve `TRICKY_VLM_MODEL` ile ayarlanır.
+
+### Çözücü dosyaları
+
+- `search.py` ortak BFS ve en kısa yol işlevlerini sağlar. `maze.py` labirentte yol bulur. `chips.py` boş yuvaya bağlı taşları kullanarak hedefe uzaklığı hesaplar.
+- `queens.py` satır ve çapraz çakışmalarını eler. `lights_out.py` ikili ışık durumlarını, `sliding.py` kayan parçaları, `hanoi.py` disk taşıma sırasını çözer.
+- `pipes.py` ve `copper.py` boru bağlantılarıyla, `wiring.py` renkli bağlantı düzeniyle, `combo_lock.py` kombinasyon kilitleriyle, `hidden_object.py` gizli nesne hedefleriyle ilgilenir.
+- `solvers/islands/` altında `bird_dials.py` kadranları, `bridges.py` kesişen yolları, `mills.py` yönlü rayları ve `panels.py` kayan panelleri işler.
+
+### Deneysel politikalar ve değerlendirme
+
+`experiments/demo.py` örnek odayı, `external.py` harici yerel model bağlantısını, `local_hybrid.py` çevrimdışı karar akışını sağlar. `coverage_search.py` yeni bölgeleri araştırır. `case_memory.py` geçmiş görüntülerden benzer örnekler getirir. `trajectory.py` kayıtlı hamle dizilerinden daha kısa rota çıkarır. Bu modüller varsayılan politika zincirinde yer almaz.
+
+Aynı hamle bütçesiyle iki taş yerleşimini karşılaştırmak için aşağıdaki komutları kullanın. `evaluation/compare_chips.py` her başlangıç için yöntem, başarı, hamle ve tekrar sayısını CSV’ye yazar. `evaluation/apartment_replay.py` kayıtlı karelerde politika kararlarını denetler.
+
+```powershell
+& $py -m evaluation.compare_chips regular.csv
+& $py -m evaluation.compare_chips crossed.csv --crossed
+```
 
 ## Model girdileri
 
@@ -132,7 +195,7 @@ POLICIES = ["models.lights:decide", "models.secici:decide"]
 ## Steam üzerinde oynatma
 
 1. Steam’de Tricky Doors’u açın ve oynamak istediğiniz bölüme girin. Oyun alanını kapatan pencereleri ve Steam katmanını kapatın.
-2. Modelinizi `POLICIES` listesine ekledikten sonra öneriyi inceleyin. `--episode` kayıt için bölüm numarasını belirtir. Oyunda bölüm seçmez.
+2. Varsayılan politikaların önerisini inceleyin. `--episode` kayıt için bölüm numarasını belirtir. Oyunda bölüm seçmez.
 
    ```powershell
    & $py main.py live --episode 1
@@ -172,7 +235,7 @@ Bir hamlenin sonucunu bulmak için sonraki gözlemdeki `previous.action.id` ile 
 Eğitim ve değerlendirme kayıtlarında farklı bölümler kullanın. `--split train` ve `--split eval` için `--episode` ve `--apply` gerekir.
 
 ```powershell
-& $py -m unittest discover
+& $py -m unittest discover -s tests -t .
 & $py tests/test_solvers.py
 & $py main.py solve lights "[[1]]"
 & $py main.py --help
