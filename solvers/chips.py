@@ -6,9 +6,12 @@ GOAL = "GBY.OP"
 EDGES = ((1, 2, 3), (0, 2, 4), (0, 1), (0, 5), (1, 5), (3, 4))
 
 
-def move(state, slot):
+CROSSED = ((1, 2, 3), (0, 4, 5), (0, 4), (0, 4, 5), (1, 2, 3), (1, 3))
+
+
+def move(state, slot, edges=EDGES):
     hole = state.index(".")
-    if slot not in EDGES[hole]:
+    if slot not in edges[hole]:
         raise ValueError("Slot is not adjacent to the empty space")
     cells = list(state)
     cells[hole], cells[slot] = cells[slot], "."
@@ -16,24 +19,26 @@ def move(state, slot):
 
 
 @lru_cache(maxsize=4)
-def _distances(target):
+def _distances(target, edges):
     # Swaps are reversible, so a single BFS covers every possible start.
     def expand(state):
-        for slot in EDGES[state.index(".")]:
-            yield slot, move(state, slot)
+        for slot in edges[state.index(".")]:
+            yield slot, move(state, slot, edges)
 
     return {state: depth for state, depth, _ in breadth_first(target, expand)}
 
 
-def chip_plan(start, target=GOAL):
+def chip_plan(start, target=GOAL, edges=EDGES):
     if sorted(start) != sorted(GOAL) or sorted(target) != sorted(GOAL):
         raise ValueError("Expected each chip and the empty slot exactly once")
-    distance = _distances(target)
+    distance = _distances(target, edges)
+    if start not in distance:
+        raise ValueError("Target is unreachable on this board")
     path = []
     while start != target:
         # Preserve the original forward BFS tie-break for recorded actions.
-        for slot in EDGES[start.index(".")]:
-            neighbor = move(start, slot)
+        for slot in edges[start.index(".")]:
+            neighbor = move(start, slot, edges)
             if distance[neighbor] == distance[start] - 1:
                 path.append(slot)
                 start = neighbor

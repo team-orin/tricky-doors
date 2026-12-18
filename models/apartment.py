@@ -1,5 +1,5 @@
 """Visual puzzle policies for the Steam Locked Apartment development episode."""
-from solvers.chips import chip_plan
+from solvers.chips import chip_plan, EDGES, CROSSED
 import cv2
 import numpy as np
 from solvers.queens import solve
@@ -82,13 +82,22 @@ def queen_step(b):
     x,y = center(src)
     return x,y-9
 
+def chip_edges(b):
+    """The crossed layout has a horizontal rail between both lower slots."""
+    strip = b[245:254, 289:345]
+    return CROSSED if np.median(strip.min(axis=2)) > 100 else EDGES
+
+
 def choose(bgr):
     b = cv2.resize(bgr,(640,360), interpolation=cv2.INTER_AREA)
     if board_score(b)>22:
         return 'queens',queen_step(b)
     state = read_chips(b)
     if state:
-        path = chip_plan(state)
+        try:
+            path = chip_plan(state, edges=chip_edges(b))
+        except ValueError:
+            return "chips", None
         return 'chips',SLOTS[path[0]] if path else None
     grid = copper.read_grid(b)
     if grid:
