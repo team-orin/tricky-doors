@@ -80,6 +80,9 @@ def execute(a):
     policies = []
     for spec in a.policy or POLICIES:
         module, func = spec.split(":")
+        # Preserve older command lines that used models.* experimental policies.
+        if module in ('models.demo', 'models.local_hybrid', 'models.coverage_search', 'models.trajectory', 'models.case_memory', 'models.external'):
+            module = module.replace("models.", "experiments.", 1)
         policies.append((spec, getattr(importlib.import_module(module), func)))
     popups = []
     for path in Path("data/templates/popups").glob("*.png"):

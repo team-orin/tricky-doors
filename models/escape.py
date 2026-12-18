@@ -1,5 +1,5 @@
 """Goal-directed item use at the frozen window in Locked Apartment."""
-from collections import deque
+from solvers.search import shortest_path
 import cv2
 import numpy as np
 
@@ -11,19 +11,13 @@ RULES = {
 }
 
 def plan(facts, goal="open", rules=RULES):
-    todo = deque([(frozenset(facts),[])])
-    seen = set()
-    while todo:
-        state,path = todo.popleft()
-        if goal in state:
-            return path
-        if state in seen:
-            continue
-        seen.add(state)
-        for action,(need,add,remove) in rules.items():
+    def expand(state):
+        for action, (need, add, remove) in rules.items():
             if need <= state:
-                todo.append(((state-remove)|add,path+[action]))
-    return None
+                yield action, (state - remove) | add
+
+    return shortest_path(frozenset(facts), expand, lambda state: goal in state)
+
 
 ICONS = {
     "knife":[35,44,49,16,26,37,16,26,36,24,33,40,54,65,77,17,29,42,16,26,37,16,27,39,23,42,68],

@@ -4,7 +4,7 @@ from unittest.mock import patch
 import numpy as np
 
 from evaluation.compare_chips import compare, run
-from models import case_memory as cases, local_hybrid as local
+from experiments import case_memory as cases, local_hybrid as local
 
 
 class Experiments(unittest.TestCase):

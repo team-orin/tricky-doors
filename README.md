@@ -30,16 +30,16 @@ Program, `--mock` seçeneğiyle bellekte basit bir oda çizer. Örneğin çekmec
 Örnek modelin simülasyonda nerede tıklayacağını görmek için şu komutu çalıştırın.
 
 ```powershell
-& $py main.py live --mock --policy models.demo:decide
+& $py main.py live --mock --policy experiments.demo:decide
 ```
 
 Terminalde `PREVIEW`, görüntü boyutu ve `tap` önerisi görünür. [Örnek model](models/demo.py) gözlemdeki ilk aday noktayı seçer. Aynı hamleyi simülasyonda uygulamak için şu komutu kullanın.
 
 ```powershell
-& $py main.py live --mock --policy models.demo:decide --apply --steps 1
+& $py main.py live --mock --policy experiments.demo:decide --apply --steps 1
 ```
 
-İki komut da gerçek fareyi kullanmaz. `models.demo` yalnızca simülasyonda hamle önerir.
+İki komut da gerçek fareyi kullanmaz. `experiments.demo` yalnızca simülasyonda hamle önerir.
 
 ## Model girdileri
 

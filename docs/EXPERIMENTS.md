@@ -23,10 +23,10 @@ Open the intended episode and check its number before launching. Use a new outpu
 ```powershell
 $env:TRICKY_VLM="0"
 $env:TRICKY_NO_PERSIST="1"
-& $py main.py live --episode 5 --split probe --steps 16 --burst 3 --frames --out data/live/experiment --policy models.local_hybrid:decide
+& $py main.py live --episode 5 --split probe --steps 16 --burst 3 --frames --out data/live/experiment --policy experiments.local_hybrid:decide
 ```
 
-For development only, insert --policy models.case_memory:decide before the local policy. It reads earlier agent observations in data/live and rejects training or evaluation splits and episodes above 9. It uses up to 350 qualifying transitions. Changing the archive can change its output. Set TRICKY_CASE_DIR to select a fixed archive. Do not mix retrieval runs into held-out scores.
+For development only, insert --policy experiments.case_memory:decide before the local policy. It reads earlier agent observations in data/live and rejects training or evaluation splits and episodes above 9. It uses up to 350 qualifying transitions. Changing the archive can change its output. Set TRICKY_CASE_DIR to select a fixed archive. Do not mix retrieval runs into held-out scores.
 
 The original pilot used 36 decisions in episode 1 before the controller revision. Episodes 2–9 were development probes. Episodes 10–15 used isolated eval sessions, a fresh exploration graph and 16 decisions apiece. The batch driver used a 0.55 second post-action delay and three capture samples. The normal CLI delay is 0.7 seconds. Animations and game timing can change the trajectory. Inspect the following observation's previous.action to distinguish proposed taps from executed taps. The changed count uses a 0.015 frame-change threshold. A scene transition can increase this count without increasing game progress.
 
@@ -39,7 +39,7 @@ The Floating Islands experiment used 932 earlier observation/tap pairs, compress
 Extract floating5.npz from Floating_Islands.zip into data/live. Alternatively train with the command below, using a new filename. The archive changes between runs. For repeatability use the packaged model. Start from the opening view of episode 5. The preview command omits --apply. The CLI uses the final controller, so it will not reproduce all three intermediate versions.
 
 ```powershell
-& $py -m models.trajectory 5 data/live/new5.npz --limit 950
+& $py -m experiments.trajectory 5 data/live/new5.npz --limit 950
 $env:TRICKY_PATH_MODEL="data/live/floating5.npz"
-& $py main.py live --episode 5 --split probe --steps 98 --burst 12 --frames --policy models.trajectory:decide
+& $py main.py live --episode 5 --split probe --steps 98 --burst 12 --frames --policy experiments.trajectory:decide
 ```

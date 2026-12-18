@@ -1,8 +1,8 @@
 import unittest
 import numpy as np
 from graphlib import CycleError
-from solvers import panels, mills, bridges, bird_dials
-from models import coverage_search
+from solvers.islands import panels, mills, bridges, bird_dials
+from experiments import coverage_search
 
 class Islands(unittest.TestCase):
     def test_counts(self):

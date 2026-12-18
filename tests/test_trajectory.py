@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from models import trajectory as tr
+from experiments import trajectory as tr
 
 
 class Paths(unittest.TestCase):

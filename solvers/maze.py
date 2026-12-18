@@ -6,7 +6,7 @@ Yöntem: BFS (en kısa yol). İki mod:
 Girdi: ['#####', '#S..#', '#.#G#', ...]  (#: duvar, S: başlangıç, G: hedef)
 Çıktı: yön listesi ['U','R','D',...] -> oyunda ok/kaydırma olarak uygulanır.
 """
-from collections import deque
+from solvers.search import shortest_path
 from typing import List, Optional, Tuple
 
 MOVES = {'U': (-1, 0), 'D': (1, 0), 'L': (0, -1), 'R': (0, 1)}
@@ -37,16 +37,10 @@ def solve(grid: List[str], mode: str = 'step') -> Optional[List[str]]:
                 break
         return (r, c) if (r, c) != pos else None
 
-    q = deque([start]); parent = {start: (None, None)}
-    while q:
-        p = q.popleft()
-        if p == goal:
-            path = []
-            while parent[p][0] is not None:
-                p, d = parent[p]; path.append(d)
-            return path[::-1]
-        for d in MOVES:
-            np_ = step(p, d)
-            if np_ and np_ not in parent:
-                parent[np_] = (p, d); q.append(np_)
-    return None
+    def expand(position):
+        for direction in MOVES:
+            nxt = step(position, direction)
+            if nxt is not None:
+                yield direction, nxt
+
+    return shortest_path(start, expand, lambda position: position == goal)

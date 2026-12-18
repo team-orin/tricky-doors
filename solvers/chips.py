@@ -1,5 +1,5 @@
 """Exact distance oracle for the six-slot puzzle."""
-from collections import deque
+from solvers.search import breadth_first
 from functools import lru_cache
 
 GOAL = "GBY.OP"
@@ -18,16 +18,11 @@ def move(state, slot):
 @lru_cache(maxsize=4)
 def _distances(target):
     # Swaps are reversible, so a single BFS covers every possible start.
-    distance = {target: 0}
-    queue = deque([target])
-    while queue:
-        state = queue.popleft()
+    def expand(state):
         for slot in EDGES[state.index(".")]:
-            neighbor = move(state, slot)
-            if neighbor not in distance:
-                distance[neighbor] = distance[state] + 1
-                queue.append(neighbor)
-    return distance
+            yield slot, move(state, slot)
+
+    return {state: depth for state, depth, _ in breadth_first(target, expand)}
 
 
 def chip_plan(start, target=GOAL):
