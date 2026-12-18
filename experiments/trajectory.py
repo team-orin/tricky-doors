@@ -32,8 +32,15 @@ def train(root, episode, limit=400):
     states, taps, ids = [], [], []
     for _,path in sorted(sessions):
         prev=None
-        for line in path.read_text(encoding='utf-8-sig').splitlines():
-            row=json.loads(line)
+        lines = path.read_text(encoding='utf-8-sig').splitlines()
+        for index, line in enumerate(lines):
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                # An interrupted capture may leave an unfinished last event.
+                if index == len(lines) - 1:
+                    break
+                raise
             if "observation" not in row:
                 continue
             src,prev=prev,row["observation"]
@@ -192,5 +199,3 @@ if __name__ == "__main__":
     with args.output.open("xb") as f:
         np.savez_compressed(f, episode=args.episode, states=states, taps=taps, ids=ids)
     print(len(states), "examples,",len(list(compress(states,taps))),"planned taps")
-
-
