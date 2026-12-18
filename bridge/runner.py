@@ -12,8 +12,8 @@ from models import POLICIES
 
 
 def run(game, guard, policies, steps, episode, split, log, delay=.7,
-        *, preview=False, simulated=False, frames=None, popups=()):
-    env = TrickyDoorsEnv(game, guard, episode, split, delay, popups)
+        *, preview=False, simulated=False, frames=None, popups=(), burst=1):
+    env = TrickyDoorsEnv(game, guard, episode, split, delay, popups, burst)
 
     def emit(**event):
         print(json.dumps(event, allow_nan=False), file=log, flush=True)
@@ -69,6 +69,7 @@ def add_command(commands):
     p.add_argument("--episode", type=int, choices=range(1,26))
     p.add_argument("--split", choices=["probe","train","eval"], default="probe")
     p.add_argument("--out", type=Path, default=Path("data/live"))
+    p.add_argument("--burst", type=int, choices=range(1,25), default=1, help="Frames sampled per observation (1-24)")
     p.set_defaults(f=execute)
 
 
@@ -102,7 +103,7 @@ def execute(a):
         with path.open("x", encoding="utf-8") as log:
             run(game, guard, policies, a.steps, a.episode, a.split, log,
                 delay=0 if a.mock else .7, preview=not a.apply, simulated=a.mock,
-                frames=a.out if a.frames else None, popups=popups)
+                frames=a.out if a.frames else None, popups=popups, burst=a.burst)
 
     if a.mock:
         from tests.fake_game import FakeGame

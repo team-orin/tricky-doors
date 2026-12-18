@@ -4,7 +4,7 @@ Bu proje, bir yapay zekâ modelinin Steam’de açık olan Tricky Doors oyununu 
 
 Açık oyun penceresini modele bağlamak için `python main.py live` komutunu çalıştırın. **Varsayılan olarak yalnızca öneriler gösterilir.** Hamleleri oyunda uygulamak için `--apply` ekleyin.
 
-[Kurulum](#kurulum) · [İlk deneme](#ilk-deneme) · [Model girdileri](#model-girdileri) · [Model çıktıları](#model-çıktıları) · [Yeni model ekleme](#yeni-model-ekleme) · [Steam üzerinde oynatma](#steam-üzerinde-oynatma) · [PDF rehberi](docs/Tricky_Doors_Model_Baglantisi.pdf)
+[Sınıf demosu ve puan denetimi](docs/DEMO_TR.md) · [Kurulum](#kurulum) · [İlk deneme](#ilk-deneme) · [Model girdileri](#model-girdileri) · [Model çıktıları](#model-çıktıları) · [Yeni model ekleme](#yeni-model-ekleme) · [Steam üzerinde oynatma](#steam-üzerinde-oynatma) · [PDF rehberi](docs/Tricky_Doors_Model_Baglantisi.pdf)
 
 ## Kurulum
 

@@ -217,7 +217,9 @@ def visual_scores(rgb: np.ndarray, points: Sequence[Sequence[int]], model: Optio
     """Score candidate points using the learned (or prior) 6-feature visual affordance model."""
     feats = extract_features(rgb, points)
     m = model or AFFORDANCE_MODEL
-    return m.predict(feats)
+    # Online reward is sparse. Retain a fixed visual prior for candidate ordering.
+    # Keep raw model predictions unchanged for SGD and calibration.
+    return 0.8 * m.predict(feats) + 0.2 * (feats @ _PRIOR_W)
 
 
 def score(obs, rgb) -> Optional[List[float]]:

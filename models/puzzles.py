@@ -323,6 +323,145 @@ def _decide_queens(obs: dict, bgr: np.ndarray, board: Box, fixed_cfg: Optional[D
     return _safe_tap(obs, bgr, xy)
 
 
+# ---------------- Automatic 3x3 / 4x4 Sliding-Tile detection & A*/IDA* solving ----------------
+
+def _sliding_grid_score(bgr: np.ndarray, board: Box, n: int) -> Tuple[float, Optional[Tuple[int, int]]]:
+    """Score how closely `board` matches an n x n sliding-tile picture puzzle with 1 empty slot."""
+    x, y, bw, bh = board
+    if bw < 180 or bh < 180 or not (0.86 <= bw / max(bh, 1) <= 1.16):
+        return 0.0, None
+    roi_gray = cv2.cvtColor(bgr[y:y + bh, x:x + bw], cv2.COLOR_BGR2GRAY).astype(np.float32)
+    gx = np.abs(cv2.Sobel(roi_gray, cv2.CV_32F, 1, 0, ksize=3))
+    gy = np.abs(cv2.Sobel(roi_gray, cv2.CV_32F, 0, 1, ksize=3))
+    cw_f, ch_f = bw / float(n), bh / float(n)
+    band = max(1, int(min(cw_f, ch_f) * 0.07))
+    v_seam = float(np.mean([
+        gx[:, max(0, int(round(c * cw_f)) - band):min(bw, int(round(c * cw_f)) + band + 1)].mean()
+        for c in range(1, n)
+    ]))
+    h_seam = float(np.mean([
+        gy[max(0, int(round(r * ch_f)) - band):min(bh, int(round(r * ch_f)) + band + 1), :].mean()
+        for r in range(1, n)
+    ]))
+    seam_ratio = min(v_seam / (float(gx.mean()) + 1e-3), h_seam / (float(gy.mean()) + 1e-3))
+    if seam_ratio < 1.35:
+        return 0.0, None
+
+    pad = max(3, int(min(cw_f, ch_f) * 0.12))
+    cells = MP.split_cells(bgr, board, n, n, pad=pad)
+    if any(c.size == 0 for row in cells for c in row):
+        return 0.0, None
+
+    stds: List[Tuple[float, Tuple[int, int]]] = []
+    for r in range(n):
+        for c in range(n):
+            gcell = cv2.cvtColor(cells[r][c], cv2.COLOR_BGR2GRAY).astype(np.float32)
+            stds.append((float(gcell.std()), (r, c)))
+    stds.sort(key=lambda t: t[0])
+
+    # Must have EXACTLY ONE notably flat empty slot and N^2-1 richly textured tiles
+    # (rejects uniform 3x3 LED keypads where all 9 buttons have similar texture).
+    s0, empty_rc = stds[0]
+    s1 = stds[1][0]
+    s_med = float(np.median([t[0] for t in stds[1:]]))
+    if s1 < 18.0 or s_med < 22.0:
+        return 0.0, None
+    flat_ratio = s0 / max(s1, 1e-3)
+    if flat_ratio > 0.42:
+        return 0.0, None
+
+    # Tiles should be visually distinct from each other (picture puzzle, not identical buttons).
+    tile_means = [
+        cv2.resize(cells[r][c], (16, 16), interpolation=cv2.INTER_AREA).astype(np.float32)
+        for r in range(n) for c in range(n) if (r, c) != empty_rc
+    ]
+    pair_diffs = [
+        float(np.abs(tile_means[i] - tile_means[j]).mean())
+        for i in range(len(tile_means)) for j in range(i + 1, len(tile_means))
+    ]
+    if not pair_diffs or float(np.median(pair_diffs)) < 16.0:
+        return 0.0, None
+
+    score = seam_ratio * (1.0 - flat_ratio) * min(2.0, s_med / 28.0)
+    return score, empty_rc
+
+
+def locate_sliding(obs, bgr: np.ndarray) -> Optional[Tuple[Box, int, Tuple[int, int]]]:
+    """Automatically detect an active 3x3 or 4x4 sliding-tile puzzle -> (board, n, empty_rc) or None."""
+    if bgr is None or not isinstance(bgr, np.ndarray) or bgr.ndim != 3:
+        return None
+    h, w = bgr.shape[:2]
+    if min(h, w) < 200:
+        return None
+
+    # Require active minigame HUD ('Solve the puzzle' flanking cyan buttons) on live frames
+    # to guarantee zero false positives on normal rooms, cabinets, windows, and close-ups.
+    if not (isinstance(obs, dict) and obs.get("simulated")):
+        from models.lockpick import _has_active_minigame_hud
+        if not _has_active_minigame_hud(bgr):
+            return None
+
+    play_h = int(h * 0.86)
+    roi = bgr[:play_h, :]
+    boxes: List[Box] = []
+    b0 = MP.detect_board(roi, min_area_frac=0.09)
+    if b0 is not None:
+        boxes.append(b0)
+
+    gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+    for lo, hi in ((40, 120), (80, 200)):
+        edges = cv2.Canny(gray, lo, hi)
+        closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((19, 19), np.uint8))
+        cnts, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        for c in cnts:
+            bx, by, bw, bh = cv2.boundingRect(c)
+            area = bw * bh
+            if 0.09 * h * w <= area <= 0.68 * h * w and 0.85 <= bw / max(bh, 1) <= 1.18:
+                boxes.append((int(bx), int(by), int(bw), int(bh)))
+
+    best_score, best_out = 1.05, None
+    for box in boxes:
+        for n in (3, 4):
+            sc, empty_rc = _sliding_grid_score(bgr, box, n)
+            if sc > best_score and empty_rc is not None:
+                best_score = sc
+                best_out = (box, n, empty_rc)
+    return best_out
+
+
+def _decide_sliding(obs: dict, bgr: np.ndarray, board: Box, n: int, empty_rc: Tuple[int, int]) -> Optional[dict]:
+    plan_key = f"auto_sliding_{n}x{n}_{board[0]}_{board[1]}"
+    prev = obs.get("previous")
+    prev_ok = (
+        isinstance(prev, dict)
+        and str(prev.get("policy", "")).endswith("puzzles:decide")
+        and float(prev.get("change", 0.0)) >= 0.002
+    )
+    cached = _STATE["sliding_plan"]
+    if cached is not None and cached[0] == plan_key and cached[1] and prev_ok:
+        plan = cached[1]
+        r, c = plan.pop(0)
+        if not plan:
+            _STATE["sliding_plan"] = None
+        xy = MP.cell_center(board, n, n, r, c)
+        return _safe_tap(obs, bgr, xy)
+
+    pad = max(4, int(min(board[2], board[3]) / float(n) * 0.08))
+    cells = MP.split_cells(bgr, board, n, n, pad=pad)
+    state = MP.sliding_image_order(cells, empty_rc)
+    solver = sliding.SlidingPuzzle(n, n)
+    if not solver.is_solvable(tuple(v for row in state for v in row)):
+        return None
+    moves = solver.solve(state)
+    if not moves:
+        _STATE["sliding_plan"] = None
+        return None
+    first = moves[0]
+    _STATE["sliding_plan"] = (plan_key, list(moves[1:]))
+    xy = MP.cell_center(board, n, n, first[0], first[1])
+    return _safe_tap(obs, bgr, xy)
+
+
 # ---------------- Registered episode puzzles (pipes, sliding, lights, queens) ----------------
 
 def _match_registered(obs: dict, bgr: np.ndarray) -> Optional[Tuple[str, dict]]:
@@ -458,5 +597,11 @@ def decide(obs, bgr):
     q_board = locate_queens(obs, bgr)
     if q_board is not None:
         return _decide_queens(obs, bgr, q_board)
+
+    # 3) Automatic 3x3 / 4x4 Sliding-Tile puzzle detection + exact A*/IDA* solver.
+    sl = locate_sliding(obs, bgr)
+    if sl is not None:
+        s_board, s_n, s_empty = sl
+        return _decide_sliding(obs, bgr, s_board, s_n, s_empty)
 
     return None

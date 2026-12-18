@@ -104,6 +104,8 @@ def main(argv=None):
     sp = p.add_subparsers(dest="cmd", required=True)
     from bridge.runner import add_command
     add_command(sp)
+    from bridge import demo
+    demo.add_command(sp)
     s = sp.add_parser('solve'); s.add_argument('type', choices=REGISTRY); s.add_argument('problem'); s.set_defaults(f=cmd_solve)
     m = sp.add_parser('minigame'); m.add_argument('--type', required=True); m.add_argument('--image', required=True)
     m.add_argument('--rows', type=int, required=True); m.add_argument('--cols', type=int, required=True)

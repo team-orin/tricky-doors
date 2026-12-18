@@ -670,7 +670,7 @@ def _process_previous(state: SessionState, obs: dict, bgr: np.ndarray, cur_scene
         # Online logistic bandit update (frozen on `eval` split and simulated rooms).
         feat = meta.get("feat")
         if feat is not None and not obs.get("simulated") and obs.get("split") != "eval":
-            AFFORDANCE_MODEL.update(feat, 1.0 if productive else 0.0, persist=True)
+            AFFORDANCE_MODEL.update(feat, 1.0 if productive else 0.0, persist=state.graph_path is not None)
         return
 
     if kind == "navigate" and prev_scene is not None and not scene_changed:

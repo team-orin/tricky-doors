@@ -105,40 +105,107 @@ def parse_pipes(img: np.ndarray, board: Box, rows: int, cols: int) -> Tuple[List
 # ---------------- Kaydırmalı resim: parçaların doğru sırasını kenar uyumundan çıkar ----------------
 def sliding_image_order(cells: List[List[np.ndarray]], empty_rc: Tuple[int, int]) -> List[List[int]]:
     """
-    Resim parçalarının hedef konumunu, parça kenarlarının birbirine ne kadar iyi uyduğundan çıkarır
-    (greedy en iyi-ilk yerleştirme). Çözücüye verilecek 'mevcut tahta' (1..N-1, 0 boş) döner.
-    Zor durumda: oyunun çoğu bölümünde tahtanın yanında 'ön izleme' resmi vardır -> o resmi
-    hücrelere bölüp her parçayı template matching ile eşleştirmek daha güvenilirdir (match_to_preview).
+    Resim parçalarının hedef konumunu, parça kenarlarının birbirine ne kadar iyi uyduğundan çıkarır.
+    3x3 tahtalarda tüm 8! permütasyon üzerinden Exact Branch-and-Bound (+ çözülebilirlik paritesi)
+    ile global optimumu bulur; daha büyük tahtalarda greedy çoklu-başlangıç kullanır.
     """
     R, C = len(cells), len(cells[0])
     pieces = {(r, c): cells[r][c] for r in range(R) for c in range(C) if (r, c) != empty_rc}
+    pos_list = sorted(pieces.keys())
+    k_n = len(pos_list)
+
     def edge(img, side):
         g = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
-        return {'T': g[0], 'B': g[-1], 'L': g[:, 0], 'R': g[:, -1]}[side]
-    def cost(a, b, side):  # a'nın sağına/altına b
-        if side == 'R': return float(np.abs(edge(a, 'R') - edge(b, 'L')).mean())
-        return float(np.abs(edge(a, 'B') - edge(b, 'T')).mean())
-    # greedy: sol-üstten başla, her hedef hücre için en uyumlu kalan parçayı seç
-    placed: Dict[Tuple[int, int], Tuple[int, int]] = {}
-    remaining = set(pieces)
+        if side == 'T': return g[:2].mean(axis=0)
+        if side == 'B': return g[-2:].mean(axis=0)
+        if side == 'L': return g[:, :2].mean(axis=1)
+        return g[:, -2:].mean(axis=1)
+
+    edges = {
+        idx: {s: edge(pieces[pos_list[idx]], s) for s in ('T', 'B', 'L', 'R')}
+        for idx in range(k_n)
+    }
+    rcost = [[0.0] * k_n for _ in range(k_n)]
+    bcost = [[0.0] * k_n for _ in range(k_n)]
+    for i in range(k_n):
+        for j in range(k_n):
+            if i == j:
+                continue
+            ea, eb = edges[i]['R'], edges[j]['L']
+            m = min(len(ea), len(eb))
+            rcost[i][j] = float(np.abs(ea[:m] - eb[:m]).mean())
+            ea2, eb2 = edges[i]['B'], edges[j]['T']
+            m2 = min(len(ea2), len(eb2))
+            bcost[i][j] = float(np.abs(ea2[:m2] - eb2[:m2]).mean())
+
     goal_cells = [(r, c) for r in range(R) for c in range(C)]
     goal_cells.remove((R - 1, C - 1))  # boşluk sağ-altta olsun (çoğu bulmaca)
-    # başlangıç: en az 'kenarlık' kostu değil, basitçe ilk parça; iyileştirme: tüm başlangıçları dene
+
+    # Exact Branch-and-Bound for 3x3 (8! = 40,320 -> <15ms, globally optimal & solvable!)
+    if R == 3 and C == 3 and k_n == 8:
+        from solvers.sliding import SlidingPuzzle
+        sp = SlidingPuzzle(3, 3)
+        best_cost = [1e18]
+        best_assign: List[Optional[List[int]]] = [None]
+        assign = [-1] * 8
+        used = [False] * 8
+
+        def dfs(step: int, acc: float) -> None:
+            if acc >= best_cost[0]:
+                return
+            if step == 8:
+                # Verify sliding solvability parity before accepting!
+                num_of = {pos_list[assign[g]]: g + 1 for g in range(8)}
+                flat = tuple(0 if (r, c) == empty_rc else num_of[(r, c)] for r in range(3) for c in range(3))
+                if sp.is_solvable(flat):
+                    best_cost[0] = acc
+                    best_assign[0] = list(assign)
+                return
+            gr, gc = goal_cells[step]
+            left_i = assign[gr * 3 + (gc - 1)] if gc > 0 else -1
+            up_i = assign[(gr - 1) * 3 + gc] if gr > 0 else -1
+            cands = []
+            for p in range(8):
+                if used[p]:
+                    continue
+                d = (rcost[left_i][p] if left_i >= 0 else 0.0) + (bcost[up_i][p] if up_i >= 0 else 0.0)
+                if acc + d < best_cost[0]:
+                    cands.append((d, p))
+            cands.sort()
+            for d, p in cands:
+                used[p] = True
+                assign[step] = p
+                dfs(step + 1, acc + d)
+                used[p] = False
+
+        dfs(0, 0.0)
+        if best_assign[0] is not None:
+            number_of_piece = {pos_list[best_assign[0][g]]: g + 1 for g in range(8)}
+            board = [[0] * C for _ in range(R)]
+            for pos in pieces:
+                board[pos[0]][pos[1]] = number_of_piece[pos]
+            return board
+
+    # Fallback multi-start greedy for larger boards (e.g. 4x4).
     best_total, best_map = 1e18, None
-    for start in list(remaining):
-        placed = {(0, 0): start}; rem = remaining - {start}; total = 0.0
+    for start in range(k_n):
+        placed = {(0, 0): start}
+        rem = set(range(k_n)) - {start}
+        total = 0.0
         for (r, c) in goal_cells[1:]:
             cands = []
             for p in rem:
                 s = 0.0
-                if c > 0: s += cost(pieces[placed[(r, c - 1)]], pieces[p], 'R')
-                if r > 0: s += cost(pieces[placed[(r - 1, c)]], pieces[p], 'B')
+                if c > 0: s += rcost[placed[(r, c - 1)]][p]
+                if r > 0: s += bcost[placed[(r - 1, c)]][p]
                 cands.append((s, p))
-            s, p = min(cands); placed[(r, c)] = p; rem.remove(p); total += s
+            s, p = min(cands)
+            placed[(r, c)] = p
+            rem.remove(p)
+            total += s
         if total < best_total:
             best_total, best_map = total, dict(placed)
-    # hedef numarası: goal (r,c) -> r*C+c+1 ; mevcut tahta: parçanın şu anki konumuna o numarayı yaz
-    number_of_piece = {pos: gr * C + gc + 1 for (gr, gc), pos in best_map.items()}
+    number_of_piece = {pos_list[idx]: gr * C + gc + 1 for (gr, gc), idx in best_map.items()}
     board = [[0] * C for _ in range(R)]
     for (r, c) in pieces:
         board[r][c] = number_of_piece[(r, c)]

@@ -10,7 +10,8 @@ from .schema import CONFIG, normalized, reserved, validate
 
 
 class TrickyDoorsEnv:
-    def __init__(self, game, guard, episode=None, split="probe", delay=.7, popups=()):
+    def __init__(self, game, guard, episode=None, split="probe", delay=.7, popups=(), burst=1):
+        self.burst = burst
         self.game, self.guard = game, guard
         self.episode, self.split = episode, split
         self.delay, self.popups = delay, popups
@@ -35,18 +36,25 @@ class TrickyDoorsEnv:
         return b
 
     def stable(self):
+        if self.burst > 1:
+            from .sampling import stable
+            return stable(self.read,self.burst)
         b = self.read()
         if self.delay == 0:
             return b
         deadline = time.monotonic() + 5
         count = 0
+        last_ch = 1.0
         while time.monotonic() < deadline:
             time.sleep(.15)
             new = self.read()
-            count = count + 1 if change_ratio(b, new) <= .02 else 0
+            last_ch = float(change_ratio(b, new))
+            count = count + 1 if last_ch <= .02 else 0
             if count >= 2:
                 return new
             b = new
+        if last_ch <= .12:
+            return b
         raise RuntimeError("Scene did not settle")
 
     def observe(self, previous=None):
@@ -96,12 +104,21 @@ class TrickyDoorsEnv:
                 # Re-read briefly on live captures to ignore 1-2 frame GPU/DWM mid-render buffer tears.
                 settled = False
                 if self.delay > 0:
-                    for _ in range(3):
+                    for _ in range(max(3,self.burst)):
                         time.sleep(.1)
                         if change_ratio(self.frame, self.read()) <= .20:
                             settled = True
                             break
                 if not settled:
+                    if self.delay > 0:
+                        # Live animation/cutscene/flash settled after inference started:
+                        # skip the stale action safely and return a fresh observation instead of aborting.
+                        before = self.frame
+                        self.frame = self.stable()
+                        previous = dict(policy=policy, action=dict(id=action["id"], op="wait"),
+                                        change=float(change_ratio(before, self.frame)))
+                        self.index += 1
+                        return self.observe(previous)
                     raise RuntimeError("Scene changed during inference")
             self.guard()
             getattr(self.game, op)(*args)
