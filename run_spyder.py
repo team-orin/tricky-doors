@@ -1,4 +1,4 @@
-"""Spyder'da bu dosyayı açıp F5'e basın. Ek komut satırı parametresi gerekmez."""
+﻿"""Spyder'da bu dosyayı açıp F5'e basın. Ek komut satırı parametresi gerekmez."""
 import os
 from pathlib import Path
 import subprocess
@@ -6,8 +6,8 @@ import subprocess
 # Ayarları değiştirip kaydedin ve F5'e basın.
 EPISODE = 1             # Oyunda açık olan bölüm. Bu değer bölüm seçmez.
 POLICY = None           # Varsayılan sıra veya ör. "models.apartment:decide"
-APPLY = False           # True gerçek oyunda fareyi kontrol eder.
-STEPS = 1               # En fazla kaç karar alınacak?
+APPLY = True            # True gerçek oyunda fareyi kontrol eder.
+STEPS = 1000              # En fazla kaç karar alınacak?
 MOCK = False            # True ile Steam olmadan örnek odayı çalıştırın.
 SAVE_FRAMES = False     # Görüntüleri data/live altında sakla.
 USE_VLM = False         # True ile yapılandırılmış dış model kullanılabilir.
@@ -40,6 +40,10 @@ def main():
     print("Python:", python)
     print("Ortam:", "Simülasyon" if MOCK else f"Tricky Doors / bölüm {EPISODE}")
     print("Mod:", "Uygulama" if APPLY else "Önizleme")
+    if APPLY:
+        print(f"En fazla {STEPS} karar. Durdurmak için Spyder konsolunda Ctrl+C kullanın.", flush=True)
+    else:
+        print("Önizlemede tıklama yapılmaz. Oynatmak için APPLY = True yapın.", flush=True)
     # IPython konsolu alt sürecin standart çıktısını doğrudan göstermeyebilir.
     with subprocess.Popen(cmd, cwd=root, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
@@ -51,6 +55,8 @@ def main():
         finally:
             if child.poll() is None:
                 child.terminate()
+    if not status:
+        print("Oturum tamamlandı.", flush=True)
     if status:
         print(f"Çalıştırma hata kodu {status} ile sona erdi.")
         if not MOCK:

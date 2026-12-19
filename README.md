@@ -27,10 +27,10 @@ Aşağıdaki komutları proje klasöründe çalıştırın. Yeni bir PowerShell 
 
 Kurulumdan sonra [run_spyder.py](run_spyder.py) dosyasını Spyder'da açın ve **F5** tuşuna basın. Parametre girmeniz veya Spyder yorumlayıcısını değiştirmeniz gerekmez. Başlatıcı projenin `.venv` ortamını kullanır ve çıktıyı IPython konsoluna aktarır. `main.py` parametresiz çalıştırıldığında yardım metnini gösterir.
 
-- **Oyun açıkken** istediğiniz bölüme girin. `EPISODE` değerini bu bölümün numarasına ayarlayın. İlk çalıştırma tek öneri gösterir ve tıklamaz.
+- **Oyun açıkken** istediğiniz bölüme girin. `EPISODE` değerini bu bölümün numarasına ayarlayın. **F5 varsayılan olarak gerçek fareyi kullanır ve en fazla 10 karar uygular.**
 - **Oyun olmadan** denemek için `MOCK = True` ve `POLICY = None` kullanın.
 - **Model seçmek** için örneğin `POLICY = "models.apartment:decide"` yazın. Canlı modda `None` varsayılan sırayı kullanır.
-- **Hamle uygulamak** için `APPLY = True` yapın. `STEPS` karar sayısını sınırlar. Canlı uygulama sırasında oyun penceresini ön planda tutun.
+- **Sadece öneriyi görmek** için `APPLY = False` ve `STEPS = 1` kullanın. `STEPS` karar sayısını sınırlar. Canlı uygulama sırasında oyun penceresini ön planda tutun.
 
 Değişiklikleri kaydedip tekrar F5'e basın. Görüntü kaydı ve dış model kullanımı başlangıçta kapalıdır.
 
