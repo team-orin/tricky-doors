@@ -4,7 +4,7 @@ Bu proje, bir yapay zekâ modelinin Steam’de açık olan Tricky Doors oyununu 
 
 Açık oyun penceresini modele bağlamak için `python main.py live` komutunu çalıştırın. **Varsayılan olarak yalnızca öneriler gösterilir.** Hamleleri oyunda uygulamak için `--apply` ekleyin.
 
-[Kurulum](#kurulum) · [İlk deneme](#ilk-deneme) · [Proje ve dosya yapısı](#proje-ve-dosya-yapısı) · [Model seçimi](#model-seçimi) · [Steam üzerinde oynatma](#steam-üzerinde-oynatma) · [Yeni model ekleme](#yeni-model-ekleme)
+[Kurulum](#kurulum) · [Spyder ile çalıştırma](#spyder-ile-çalıştırma) · [İlk deneme](#ilk-deneme) · [Proje ve dosya yapısı](#proje-ve-dosya-yapısı) · [Model seçimi](#model-seçimi) · [Steam üzerinde oynatma](#steam-üzerinde-oynatma) · [Yeni model ekleme](#yeni-model-ekleme)
 
 ## Kurulum
 
@@ -22,6 +22,18 @@ $env:PYTHONUTF8 = "1"
 ```
 
 Aşağıdaki komutları proje klasöründe çalıştırın. Yeni bir PowerShell penceresi açarsanız `$py` ve `$env:PYTHONUTF8` değişkenlerini yeniden tanımlayın. Modelinizin ek bağımlılıklarını da aynı sanal ortama kurun. Yerel kullanım için aynı PowerShell oturumunda `$env:TRICKY_VLM = "0"` ayarlayın.
+
+## Spyder ile çalıştırma
+
+Kurulumdan sonra [run_spyder.py](run_spyder.py) dosyasını Spyder'da açın ve **F5** tuşuna basın. Parametre girmeniz veya Spyder yorumlayıcısını değiştirmeniz gerekmez. Başlatıcı projenin `.venv` ortamını kullanır ve çıktıyı IPython konsoluna aktarır. `main.py` parametresiz çalıştırıldığında yardım metnini gösterir.
+
+- **Oyun açıkken** istediğiniz bölüme girin. `EPISODE` değerini bu bölümün numarasına ayarlayın. İlk çalıştırma tek öneri gösterir ve tıklamaz.
+- **Oyun olmadan** denemek için `MOCK = True` ve `POLICY = None` kullanın.
+- **Model seçmek** için örneğin `POLICY = "models.apartment:decide"` yazın. Canlı modda `None` varsayılan sırayı kullanır.
+- **Hamle uygulamak** için `APPLY = True` yapın. `STEPS` karar sayısını sınırlar. Canlı uygulama sırasında oyun penceresini ön planda tutun.
+
+Değişiklikleri kaydedip tekrar F5'e basın. Görüntü kaydı ve dış model kullanımı başlangıçta kapalıdır.
+
 
 ## İlk deneme
 

@@ -1,0 +1,61 @@
+"""Spyder'da bu dosyayı açıp F5'e basın. Ek komut satırı parametresi gerekmez."""
+import os
+from pathlib import Path
+import subprocess
+
+# Ayarları değiştirip kaydedin ve F5'e basın.
+EPISODE = 1             # Oyunda açık olan bölüm. Bu değer bölüm seçmez.
+POLICY = None           # Varsayılan sıra veya ör. "models.apartment:decide"
+APPLY = False           # True gerçek oyunda fareyi kontrol eder.
+STEPS = 1               # En fazla kaç karar alınacak?
+MOCK = False            # True ile Steam olmadan örnek odayı çalıştırın.
+SAVE_FRAMES = False     # Görüntüleri data/live altında sakla.
+USE_VLM = False         # True ile yapılandırılmış dış model kullanılabilir.
+
+
+def main():
+    root = Path(__file__).resolve().parent
+    python = root / ".venv" / "Scripts" / "python.exe"
+    if not python.is_file():
+        raise FileNotFoundError(f"{python} bulunamadı. README'deki Kurulum adımlarını uygulayın.")
+
+    cmd = [str(python), "-u", "main.py", "live", "--steps", str(STEPS)]
+    if MOCK:
+        cmd.append("--mock")
+    else:
+        cmd.extend(["--episode", str(EPISODE)])
+    policy = POLICY or ("experiments.demo:decide" if MOCK else None)
+    if policy:
+        cmd.extend(["--policy", policy])
+    if APPLY:
+        cmd.append("--apply")
+    if SAVE_FRAMES:
+        cmd.append("--frames")
+
+    # Spyder'ın Anaconda paketlerini alt sürecin modül yoluna taşımayın.
+    env = os.environ.copy()
+    for key in ("PYTHONPATH", "PYTHONHOME"):
+        env.pop(key, None)
+    env.update(PYTHONUTF8="1", PYTHONNOUSERSITE="1", TRICKY_VLM=str(int(USE_VLM)))
+    print("Python:", python)
+    print("Ortam:", "Simülasyon" if MOCK else f"Tricky Doors / bölüm {EPISODE}")
+    print("Mod:", "Uygulama" if APPLY else "Önizleme")
+    # IPython konsolu alt sürecin standart çıktısını doğrudan göstermeyebilir.
+    with subprocess.Popen(cmd, cwd=root, env=env, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
+                          creationflags=subprocess.CREATE_NO_WINDOW) as child:
+        try:
+            for line in child.stdout:
+                print(line, end="", flush=True)
+            status = child.wait()
+        finally:
+            if child.poll() is None:
+                child.terminate()
+    if status:
+        print(f"Çalıştırma hata kodu {status} ile sona erdi.")
+        if not MOCK:
+            print("Oyunu açıp bölüme girin veya oyun olmadan denemek için MOCK = True yapın.")
+
+
+if __name__ == "__main__":
+    main()
