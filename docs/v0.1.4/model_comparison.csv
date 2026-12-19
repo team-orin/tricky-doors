@@ -1,0 +1,8 @@
+﻿id,policy,proposals,applied,reviewed,successful,failed,success_pct,wrong_object,invalid,repeats,repeat_pct,calls,mean_ms
+02-fireplace,models.vlm_agent:decide,4,4,0,0,0,,0,0,0,0.0,,
+01-live,models.lights:decide,0,0,0,0,0,,0,0,0,,47,81.4446
+01-live,models.lockpick:decide,0,0,0,0,0,,0,0,0,,47,54.8981
+01-live,models.apartment:decide,0,0,0,0,0,,0,0,0,,47,5.4538
+01-live,models.escape:decide,0,0,0,0,0,,0,0,0,,47,1.8149
+01-live,models.puzzles:decide,0,0,0,0,0,,0,0,0,,47,39.6427
+01-live,models.vlm_agent:decide,47,46,0,0,0,,0,0,11,23.913,47,9478.0958

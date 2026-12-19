@@ -1,0 +1,10 @@
+﻿metric,value
+command,live
+episode,1
+mock,False
+apply,True
+status,legacy_error
+elapsed_s,17.392447233200073
+decisions,4
+inputs,4
+observations,5

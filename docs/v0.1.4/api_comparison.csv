@@ -1,0 +1,4 @@
+﻿id,model,requests,responses,response_pct,wait_s,mean_ms,tokens,cached_tokens,timeouts,http429,applied,reviewed,successful,failed,success_pct,wrong_object,invalid,repeats,repeat_pct,tokens_per_success
+01-live,gemini-3-flash-preview,24,22,91.6667,86.538,3605.7624,95925.0,,,,,,,,,,,,,
+01-live,gemini-3.1-flash-lite,20,20,100.0,41.484,2074.2061,100249.0,,,,,,,,,,,,,
+01-live,gemini-4-hydrogen,10,0,0.0,193.808,19380.804,,,,,,,,,,,,,,

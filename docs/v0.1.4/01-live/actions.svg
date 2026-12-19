@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" font-family="Arial,sans-serif" fill="#122E3C"><rect width="960" height="430" fill="white"/>
+<text x="65" y="40" font-size="23">Device inputs by type</text>
+<path d="M70 355H930" stroke="#d9e4e5"/><text x="63" y="360" text-anchor="end" font-size="12">0</text>
+<path d="M70 285H930" stroke="#d9e4e5"/><text x="63" y="290" text-anchor="end" font-size="12">11.5</text>
+<path d="M70 215H930" stroke="#d9e4e5"/><text x="63" y="220" text-anchor="end" font-size="12">23</text>
+<path d="M70 145H930" stroke="#d9e4e5"/><text x="63" y="150" text-anchor="end" font-size="12">34.5</text>
+<path d="M70 75H930" stroke="#d9e4e5"/><text x="63" y="80" text-anchor="end" font-size="12">46</text>
+<rect x="225.0" y="75.0" width="120" height="280.0" fill="#00756B"><title>tap = 46</title></rect>
+<text x="285.0" y="383" font-size="13" text-anchor="middle">tap</text>
+<text x="285.0" y="67.0" font-size="13" text-anchor="middle">46</text>
+<rect x="655.0" y="355.0" width="120" height="0.0" fill="#00756B"><title>drag = 0</title></rect>
+<text x="715.0" y="383" font-size="13" text-anchor="middle">drag</text>
+<text x="715.0" y="347.0" font-size="13" text-anchor="middle">0</text>
+</svg>

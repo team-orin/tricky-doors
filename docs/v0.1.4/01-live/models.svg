@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" font-family="Arial,sans-serif" fill="#122E3C"><rect width="960" height="430" fill="white"/>
+<text x="65" y="40" font-size="23">Policy calls</text>
+<path d="M70 355H930" stroke="#d9e4e5"/><text x="63" y="360" text-anchor="end" font-size="12">0</text>
+<path d="M70 285H930" stroke="#d9e4e5"/><text x="63" y="290" text-anchor="end" font-size="12">11.8</text>
+<path d="M70 215H930" stroke="#d9e4e5"/><text x="63" y="220" text-anchor="end" font-size="12">23.5</text>
+<path d="M70 145H930" stroke="#d9e4e5"/><text x="63" y="150" text-anchor="end" font-size="12">35.2</text>
+<path d="M70 75H930" stroke="#d9e4e5"/><text x="63" y="80" text-anchor="end" font-size="12">47</text>
+<rect x="87.91666666666669" y="75.0" width="107.5" height="280.0" fill="#00756B"><title>lights = 47</title></rect>
+<text x="141.66666666666669" y="383" font-size="13" text-anchor="middle">lights</text>
+<text x="141.66666666666669" y="67.0" font-size="13" text-anchor="middle">47</text>
+<rect x="231.25" y="75.0" width="107.5" height="280.0" fill="#00756B"><title>lockpick = 47</title></rect>
+<text x="285.0" y="383" font-size="13" text-anchor="middle">lockpick</text>
+<text x="285.0" y="67.0" font-size="13" text-anchor="middle">47</text>
+<rect x="374.58333333333337" y="75.0" width="107.5" height="280.0" fill="#00756B"><title>apartment = 47</title></rect>
+<text x="428.33333333333337" y="383" font-size="13" text-anchor="middle">apartment</text>
+<text x="428.33333333333337" y="67.0" font-size="13" text-anchor="middle">47</text>
+<rect x="517.9166666666667" y="75.0" width="107.5" height="280.0" fill="#00756B"><title>escape = 47</title></rect>
+<text x="571.6666666666667" y="383" font-size="13" text-anchor="middle">escape</text>
+<text x="571.6666666666667" y="67.0" font-size="13" text-anchor="middle">47</text>
+<rect x="661.25" y="75.0" width="107.5" height="280.0" fill="#00756B"><title>puzzles = 47</title></rect>
+<text x="715.0" y="383" font-size="13" text-anchor="middle">puzzles</text>
+<text x="715.0" y="67.0" font-size="13" text-anchor="middle">47</text>
+<rect x="804.5833333333334" y="75.0" width="107.5" height="280.0" fill="#00756B"><title>vlm_agent = 47</title></rect>
+<text x="858.3333333333334" y="383" font-size="13" text-anchor="middle">vlm_agent</text>
+<text x="858.3333333333334" y="67.0" font-size="13" text-anchor="middle">47</text>
+</svg>

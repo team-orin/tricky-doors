@@ -1,0 +1,2 @@
+﻿episode,mode,status,elapsed_s,inputs,start,end,gain,points_per_min,inputs_per_point,completion_s,interventions,autonomous,tokens,tokens_per_point,applied,reviewed,successful,failed,success_pct,wrong_object,invalid,repeats,repeat_pct,tokens_per_success,api_wait_s,chip_cache_pct,prompt_cache_pct,actions_without_api,errors,invalid_pct,wrong_object_pct,invalid_coordinates,no_response,timeouts,http429,model_switches
+1,live,legacy_error,17.392447233200073,4.0,,,,,,,,,,,4,0,0,0,,0,0,0,0.0,,,,,,1,,,,,,,
