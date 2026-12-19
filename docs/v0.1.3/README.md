@@ -2,7 +2,7 @@
 
 [PowerPoint presentation](Orin_013.pptx) · [Slide PDF](Orin_013.pdf) · [Technical report](Report_013.pdf) · [English and Turkish speaker notes](notes.md)
 
-The PowerPoint file contains 33 English slides with bilingual notes for five speakers. The same notes link to the underlying screenshots so presenters can inspect the full images. The PDF version shows slides only.
+The PowerPoint file contains 38 English slides with bilingual notes for five speakers. The same notes link to the underlying screenshots so presenters can inspect the full images. The PDF version shows slides only.
 
 ## Episode progress
 
@@ -46,3 +46,11 @@ $env:TRICKY_NO_PERSIST = "1"
 ```
 
 The rail detector was calibrated during play. Replay evaluates the resulting policy on the same development path. The symbolic benchmark assumes exact state information. Neither measurement estimates autonomous completion across new episodes.
+
+## Performance evidence
+
+[Workbook](performance/metrics.xlsx) · [Summary](performance/summary.csv) · [Puzzle intervals](performance/puzzles.csv) · [BFS layers](performance/layers.svg) · [Input trace](assisted_trace.csv)
+
+Slides 15, 21, 23, 35 and 36 and report pages 9–10 cover the search and interaction measurements. The assisted run recorded 854 taps and 55 drags in 3,576.249 seconds, including pauses. Its 55 percentage points of progress do not establish autonomous completion. Frame intervals exclude their first action and include their last action. Frame zero is the initial record.
+
+Run `python -m evaluation.historical` from the repository root to regenerate the tables and charts under `data/metrics/historical/`. The inputs are the relative action trace, progress.csv, crossed.csv, chips.csv and the two reconstructed boards in evaluation/historical.py. The solver counts are offline measurements. No historical API latency or CPU usage was inferred.

@@ -1,0 +1,10 @@
+﻿metric,value
+scope,"Episode 1, AI-assisted play including pauses"
+trace_frames,1307
+elapsed_s,3576.249
+taps,854
+drags,55
+inputs,909
+inputs_per_min,15.251
+progress_points,55
+inputs_per_point,16.527

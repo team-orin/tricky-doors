@@ -1,6 +1,8 @@
 """Exact distance oracle for the six-slot puzzle."""
 from solvers.search import breadth_first
 from functools import lru_cache
+from evaluation import metrics
+from time import perf_counter
 
 GOAL = "GBY.OP"
 EDGES = ((1, 2, 3), (0, 2, 4), (0, 1), (0, 5), (1, 5), (3, 4))
@@ -31,7 +33,10 @@ def _distances(target, edges):
 def chip_plan(start, target=GOAL, edges=EDGES):
     if sorted(start) != sorted(GOAL) or sorted(target) != sorted(GOAL):
         raise ValueError("Expected each chip and the empty slot exactly once")
+    t0 = perf_counter()
+    hits = _distances.cache_info().hits
     distance = _distances(target, edges)
+    initial = start
     if start not in distance:
         raise ValueError("Target is unreachable on this board")
     path = []
@@ -43,4 +48,7 @@ def chip_plan(start, target=GOAL, edges=EDGES):
                 path.append(slot)
                 start = neighbor
                 break
+    metrics.emit("Chips", board=initial, target=target, solution_depth=len(path),
+                 reachable=len(distance), cache_hit=_distances.cache_info().hits>hits,
+                 elapsed_ms=metrics.ms(t0))
     return path

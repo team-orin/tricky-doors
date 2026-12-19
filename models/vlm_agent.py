@@ -1303,8 +1303,20 @@ def _gemini_request(
         max(timeout, 25.0) if model == "gemma-4-26b-a4b-it"
         else (max(timeout, 30.0) if is_gemma else timeout)
     )
-    with urllib.request.urlopen(req, timeout=eff_timeout) as resp:
-        raw = json.loads(resp.read().decode("utf-8"))
+    from evaluation import metrics
+    from time import perf_counter
+    started = perf_counter()
+    raw = None
+    try:
+        with urllib.request.urlopen(req, timeout=eff_timeout) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+    finally:
+        usage = raw.get("usageMetadata") or {} if isinstance(raw, dict) else {}
+        metrics.emit("Gemini", model=model, request_ms=metrics.ms(started),
+                     response_received=isinstance(raw, dict),
+                     prompt_tokens=usage.get("promptTokenCount"),
+                     output_tokens=usage.get("candidatesTokenCount"),
+                     total_tokens=usage.get("totalTokenCount"))
     candidates = raw.get("candidates") or []
     if not candidates:
         raise RuntimeError("Empty Gemini candidates")

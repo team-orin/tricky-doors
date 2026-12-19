@@ -9,11 +9,13 @@ import cv2
 from .env import TrickyDoorsEnv
 from .schema import validate
 from models import POLICIES
+from evaluation import metrics
 
 
 def run(game, guard, policies, steps, episode, split, log, delay=.7,
         *, preview=False, simulated=False, frames=None, popups=(), burst=1):
-    env = TrickyDoorsEnv(game, guard, episode, split, delay, popups, burst)
+    recorder = metrics.current()
+    env = TrickyDoorsEnv(metrics.instrument(game), guard, episode, split, delay, popups, burst)
 
     def emit(**event):
         print(json.dumps(event, allow_nan=False), file=log, flush=True)
@@ -22,6 +24,12 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
         current = env.reset()
         for i in range(steps + 1):
             obs, frame = current
+            if recorder:
+                recorder.step = i+1
+                recorder.sample()
+                if recorder.cancelled():
+                    recorder.meta["interrupted"] = True
+                    break
             if i == 0:
                 print("BGR:", frame.shape, "size:", obs["size"])
             obs['simulated'] = simulated
@@ -37,13 +45,19 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
             emit(observation=obs)
             if i == steps:
                 break
+            started = time.perf_counter()
             for name, policy in policies:
-                action = deepcopy(policy(deepcopy(obs), frame.copy()))
+                action = deepcopy(metrics.call_policy(name, policy, deepcopy(obs), frame.copy()))
                 if action is not None:
                     break
             else:
                 name, action = "abstain", {"id": obs["id"], "op": "stop"}
             validate(action, obs["id"], obs["size"])
+            decision_ms = metrics.ms(started)
+            proposed, selected = action, name
+            if recorder and recorder.cancelled():
+                recorder.meta["interrupted"] = True
+                break
             print(name, action)
             if preview:
                 emit(proposal=action, policy=name)
@@ -52,6 +66,16 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
                 name = "preview"
             emit(decision=action, policy=name)
             current = env.step(action, name)
+            if recorder:
+                previous = current[0]["previous"] if current else {}
+                executed = previous["action"]["op"] if current else "stop"
+                x,y = proposed.get("xy", (None,None))
+                recorder.add("Decisions", policy=selected, proposed=proposed["op"],
+                             x=x, y=y, executed=executed, preview=preview,
+                             skipped=not preview and executed != proposed["op"],
+                             change=previous.get("change"), decision_ms=decision_ms,
+                             cycle_ms=metrics.ms(started), candidates=len(obs["candidates"]),
+                             inventory=len(obs["inventory"]))
             if current is None:
                 break
     except RuntimeError as exc:
@@ -102,6 +126,8 @@ def execute(a):
                 if tag.read_text() != a.split:
                     raise ValueError("Episode already assigned to another split")
         path = a.out / (uuid.uuid4().hex + ".jsonl")
+        if metrics.current():
+            metrics.current().meta["log"] = path.name
         print(path, "APPLY" if a.apply else "PREVIEW")
         with path.open("x", encoding="utf-8") as log:
             run(game, guard, policies, a.steps, a.episode, a.split, log,

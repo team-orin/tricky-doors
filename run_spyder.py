@@ -1,7 +1,8 @@
-﻿"""Spyder'da bu dosyayı açıp F5'e basın. Ek komut satırı parametresi gerekmez."""
+"""Spyder'da bu dosyayı açıp F5'e basın. Ek komut satırı parametresi gerekmez."""
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 
 # Ayarları değiştirip kaydedin ve F5'e basın.
 EPISODE = 1             # Oyunda açık olan bölüm. Bu değer bölüm seçmez.
@@ -45,22 +46,39 @@ def main():
     else:
         print("Önizlemede tıklama yapılmaz. Oynatmak için APPLY = True yapın.", flush=True)
     # IPython konsolu alt sürecin standart çıktısını doğrudan göstermeyebilir.
+    with tempfile.TemporaryDirectory() as temp:
+        stop = Path(temp) / "stop"
+        env["TRICKY_STOP_FILE"] = str(stop)
+        status = launch(cmd, root, env, stop)
+    if not status:
+        print("Oturum tamamlandı.", flush=True)
+    else:
+        print(f"Çalıştırma hata kodu {status} ile sona erdi.")
+        if not MOCK:
+            print("Oyunu açıp bölüme girin veya oyun olmadan denemek için MOCK = True yapın.")
+
+
+def launch(cmd, root, env, stop):
     with subprocess.Popen(cmd, cwd=root, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
                           creationflags=subprocess.CREATE_NO_WINDOW) as child:
         try:
             for line in child.stdout:
                 print(line, end="", flush=True)
-            status = child.wait()
+            return child.wait()
+        except KeyboardInterrupt:
+            stop.touch()
+            print("Durduruluyor. Ölçümler kaydediliyor...", flush=True)
+            try:
+                output, _ = child.communicate(timeout=60)
+                print(output, flush=True)
+                return child.returncode
+            except subprocess.TimeoutExpired:
+                print("Zaman aşımı. Kısmi ölçümler events.jsonl dosyasında.")
+                return 1
         finally:
             if child.poll() is None:
                 child.terminate()
-    if not status:
-        print("Oturum tamamlandı.", flush=True)
-    if status:
-        print(f"Çalıştırma hata kodu {status} ile sona erdi.")
-        if not MOCK:
-            print("Oyunu açıp bölüme girin veya oyun olmadan denemek için MOCK = True yapın.")
 
 
 if __name__ == "__main__":

@@ -58,7 +58,8 @@ def cmd_explore(a):
         advisor = Advisor(model=a.vlm_model, base_url=a.vlm_url)
     ep = f'{a.episode:02d}'
     mg = MiniGameRunner(f'data/episodes/ep{ep}.json')
-    ex = Explorer(dev, layout, f'data/episodes/ep{ep}_graph.json', advisor=advisor, minigame_detector=mg)
+    from evaluation.metrics import instrument
+    ex = Explorer(instrument(dev), layout, f'data/episodes/ep{ep}_graph.json', advisor=advisor, minigame_detector=mg)
     ex.run(max_steps=a.steps)
 
 
@@ -73,7 +74,8 @@ def cmd_autopilot(a):
         from vlm.advisor import Advisor
         advisor = Advisor(model=a.vlm_model, base_url=a.vlm_url)
     regions = json.load(open('data/autopilot.json')).get('percent_regions', {}) if os.path.exists('data/autopilot.json') else {}
-    ap = Autopilot(dev, layout, advisor=advisor, percent_regions=regions)
+    from evaluation.metrics import instrument
+    ap = Autopilot(instrument(dev), layout, advisor=advisor, percent_regions=regions)
     try:
         ap.run([int(x) for x in a.episodes.split(',')], steps=a.steps, minutes=a.minutes)
     except AgentInterrupted as e:
@@ -124,7 +126,8 @@ def main(argv=None):
         p.print_help()
         return
     a = p.parse_args(args)
-    a.f(a)
+    from evaluation import metrics
+    metrics.execute(a, VERSION)
 
 
 if __name__ == "__main__":

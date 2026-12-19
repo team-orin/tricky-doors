@@ -20,3 +20,4 @@ live_local.cmd
 *.log
 
 frames/
+data/metrics/

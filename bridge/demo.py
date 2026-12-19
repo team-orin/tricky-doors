@@ -16,7 +16,8 @@ def replay(directory, delay=None):
         frame = cv2.imdecode(np.frombuffer((directory/row['image']).read_bytes(),np.uint8),1)
         obs = row['obs']
         policy = {'window':escape,'wheel':wheel}.get(row['group'],apartment)
-        actual = policy.decide(obs,frame)
+        from evaluation.metrics import call_policy
+        actual = call_policy(policy.__name__, policy.decide, obs, frame)
         validate(actual,obs['id'],obs['size'])
         if actual != row['action']:
             raise ValueError(f"Decision changed at {i}: {actual}")

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" font-family="Arial,sans-serif" fill="#122E3C"><rect width="960" height="430" fill="white"/>
+<text x="65" y="40" font-size="23">Elapsed time per puzzle (s)</text>
+<path d="M70 355H930" stroke="#d9e4e5"/><text x="63" y="360" text-anchor="end" font-size="12">0</text>
+<path d="M70 285H930" stroke="#d9e4e5"/><text x="63" y="290" text-anchor="end" font-size="12">45.4</text>
+<path d="M70 215H930" stroke="#d9e4e5"/><text x="63" y="220" text-anchor="end" font-size="12">90.7</text>
+<path d="M70 145H930" stroke="#d9e4e5"/><text x="63" y="150" text-anchor="end" font-size="12">136</text>
+<path d="M70 75H930" stroke="#d9e4e5"/><text x="63" y="80" text-anchor="end" font-size="12">181</text>
+<rect x="153.33333333333334" y="256.3740373855474" width="120" height="98.62596261445259" fill="#00756B"><title>Queens = 63.898</title></rect>
+<text x="213.33333333333334" y="383" font-size="13" text-anchor="middle">Queens</text>
+<text x="213.33333333333334" y="248.3740373855474" font-size="13" text-anchor="middle">63.9</text>
+<rect x="440.0" y="105.0594795129185" width="120" height="249.9405204870815" fill="#00756B"><title>Chips = 161.932</title></rect>
+<text x="500.0" y="383" font-size="13" text-anchor="middle">Chips</text>
+<text x="500.0" y="97.0594795129185" font-size="13" text-anchor="middle">161.9</text>
+<rect x="726.6666666666667" y="75.0" width="120" height="280.0" fill="#00756B"><title>Lock = 181.407</title></rect>
+<text x="786.6666666666667" y="383" font-size="13" text-anchor="middle">Lock</text>
+<text x="786.6666666666667" y="67.0" font-size="13" text-anchor="middle">181.4</text>
+</svg>

@@ -181,6 +181,8 @@ class Autopilot:
         return None
 
     def _record(self, ep: int, pct: Optional[float], graph: str, extra: dict):
+        from evaluation.metrics import emit
+        emit("Episodes", episode=ep, percent=pct, **extra)
         r = json.load(open(self.results_path)) if os.path.exists(self.results_path) else {'episodes': {}}
         key = f'ep{ep:02d}'
         r['episodes'].setdefault(key, {})

@@ -8,7 +8,9 @@
 
 **TR** Önce dinleyicilere nereye tıklayacaklarını sorun. Odada bulmacayı bulma ve kuralları bilinen bir bulmacada hamle seçme sorunlarını ayrı ele alacağız.
 
-Locked Apartment, frame 28  [0028](frames/0028.jpg)
+Locked Apartment, frame 28
+
+[Frame 0028](frames/0028.jpg)
 
 ## 2. What counts as success?
 
@@ -18,7 +20,9 @@ Locked Apartment, frame 28  [0028](frames/0028.jpg)
 
 **TR** Sonuçlara geçmeden önce üç değeri okuyun. Kayıtta bulunan kupa o bölümü kimin çözdüğünü göstermiyor.
 
-Episode selection, frame 1  [0001](start.jpg)
+Episode selection, frame 1
+
+[Frame 0001](start.jpg)
 
 ## 3. What the agent can observe
 
@@ -28,7 +32,11 @@ Episode selection, frame 1  [0001](start.jpg)
 
 **TR** Oyundan piksel alıyoruz. Tıklama gönderip sonraki görüntüyü inceliyoruz. Bu oturumda oda içinde yön bulurken görüntüleri yapay zekâ asistanı yorumladı.
 
-Frames 5 and 28  [0005](frames/0005.jpg) · [0028](frames/0028.jpg)
+Frames 5 and 28
+
+[Frame 0005](frames/0005.jpg)
+
+[Frame 0028](frames/0028.jpg)
 
 ## 4. The light switch has a prerequisite
 
@@ -38,7 +46,11 @@ Frames 5 and 28  [0005](frames/0005.jpg) · [0028](frames/0028.jpg)
 
 **TR** Gerekli nesne yakın planın dışında kalabiliyor. Odaya dönmek paneli değiştirmeden yeni eylemler denememizi sağlıyor.
 
-Frames 7 and 14  [0007](frames/0007.jpg) · [0014](frames/0014.jpg)
+Frames 7 and 14
+
+[Frame 0007](frames/0007.jpg)
+
+[Frame 0014](frames/0014.jpg)
 
 ## 5. How do we verify a pickup?
 
@@ -48,7 +60,11 @@ Frames 7 and 14  [0007](frames/0007.jpg) · [0014](frames/0014.jpg)
 
 **TR** Tıklama tek başına zayıf bir kanıt. Burada paneli, ödülün adını ve envanter sayacını karşılaştırabiliyoruz.
 
-Frames 20 and 21  [0020](frames/0020.jpg) · [0021](frames/0021.jpg)
+Frames 20 and 21
+
+[Frame 0020](frames/0020.jpg)
+
+[Frame 0021](frames/0021.jpg)
 
 ## 6. A second decision under the rug
 
@@ -58,7 +74,11 @@ Frames 20 and 21  [0020](frames/0020.jpg) · [0021](frames/0021.jpg)
 
 **TR** Nesnenin adı ilk görsel tahmini düzeltti. Sonraki adım odaya dönmeden aynı bölgeye tekrar bakmaktı.
 
-Frames 100 and 101  [0100](frames/0100.jpg) · [0101](frames/0101.jpg)
+Frames 100 and 101
+
+[Frame 0100](frames/0100.jpg)
+
+[Frame 0101](frames/0101.jpg)
 
 ## 7. Two targets share one close-up
 
@@ -68,17 +88,23 @@ Frames 100 and 101  [0100](frames/0100.jpg) · [0101](frames/0101.jpg)
 
 **TR** Bir sahnede birden fazla bağımsız hedef olabilir. Koltuğu tümüyle keşfedildi sayarsak diğer yastıkla ilgili ipucunu kaybederiz.
 
-Frames 205 and 272  [0205](frames/0205.jpg) · [0272](frames/0272.jpg)
+Frames 205 and 272
+
+[Frame 0205](frames/0205.jpg)
+
+[Frame 0272](frames/0272.jpg)
 
 ## 8. Why a visible key is hard to retrieve
 
-**Speaker 2**
+**Speaker 1**
 
 **EN** Point out both the key and the slot in the lid. Object detection identifies a target but offers no guarantee that a direct click will work.
 
 **TR** Anahtarı ve kapaktaki açıklığı gösterin. Nesne tespiti hedefi veriyor ancak doğrudan tıklamanın işe yarayacağını garanti etmiyor.
 
-Frame 178  [0178](frames/0178.jpg)
+Frame 178
+
+[Frame 0178](frames/0178.jpg)
 
 ## 9. A failed test at the fireplace
 
@@ -88,7 +114,11 @@ Frame 178  [0178](frames/0178.jpg)
 
 **TR** Şömine ve kibrit ilişkili görünüyor. Yanıt bu durumda bu eylemi eliyor. Kömür yığınını çözülmemiş hedef olarak tutuyoruz.
 
-Frames 139 and 142  [0139](frames/0139.jpg) · [0142](frames/0142.jpg)
+Frames 139 and 142
+
+[Frame 0139](frames/0139.jpg)
+
+[Frame 0142](frames/0142.jpg)
 
 ## 10. The loose chair leg
 
@@ -98,7 +128,11 @@ Frames 139 and 142  [0139](frames/0139.jpg) · [0142](frames/0142.jpg)
 
 **TR** Tarama seçilen bölgelerde bir ızgara kullandı ve sahne veya envanter değişimini izledi. Nesnenin ne işe yaradığını kendiliğinden çıkarmadı.
 
-Frames 308 and 500  [0308](frames/0308.jpg) · [0500](frames/0500.jpg)
+Frames 308 and 500
+
+[Frame 0308](frames/0308.jpg)
+
+[Frame 0500](frames/0500.jpg)
 
 ## 11. The coals hide two objects
 
@@ -108,7 +142,11 @@ Frames 308 and 500  [0308](frames/0308.jpg) · [0500](frames/0500.jpg)
 
 **TR** Bunu başarısız kibrit denemesiyle karşılaştırın. Artık iki ayrı nesneyle ilerleyebileceğimiz iki farklı hedef var.
 
-Frames 507, 511 and 515  [0507](frames/0507.jpg) · [0515](frames/0515.jpg)
+Frames 507, 511 and 515
+
+[Frame 0507](frames/0507.jpg)
+
+[Frame 0515](frames/0515.jpg)
 
 ## 12. How a chessboard becomes a state
 
@@ -118,7 +156,11 @@ Frames 507, 511 and 515  [0507](frames/0507.jpg) · [0515](frames/0515.jpg)
 
 **TR** Perspektif dönüşümü bu görünüm için ayarlandı. İki sabit vezir a4 ve g7 konumunda. Diğer konumlar görüntüden okunuyor.
 
-models/apartment.py and frames 529, 531  [0529](frames/0529.jpg) · [0531](frames/0531.jpg)
+models/apartment.py and frames 529, 531
+
+[Frame 0529](frames/0529.jpg)
+
+[Frame 0531](frames/0531.jpg)
 
 ## 13. Which queen should move first?
 
@@ -128,7 +170,9 @@ models/apartment.py and frames 529, 531  [0529](frames/0529.jpg) · [0531](frame
 
 **TR** Sabit sütunda tek aday var. Diğerleri için satır farkıyla sütun farkını karşılaştırın. Eşit fark aynı çaprazı gösteriyor.
 
-solvers/queens.py and frame 532  [0532](frames/0532.jpg)
+solvers/queens.py and frame 532
+
+[Frame 0532](frames/0532.jpg)
 
 ## 14. Four moves open the drawer
 
@@ -138,19 +182,39 @@ solvers/queens.py and frame 532  [0532](frames/0532.jpg)
 
 **TR** Hamleler g2’den f2’ye, b6’dan b8’e, c8’den c1’e ve e7’den e6’ya oldu. İki bulmacanın toplam on dokuz karar karesi yeniden çalıştırılabiliyor.
 
-clicks.csv and frames 535, 540  [0535](frames/0535.jpg) · [0540](frames/0540.jpg)
+clicks.csv and frames 535, 540
 
-## 15. The window gives access to the board
+[Frame 0535](frames/0535.jpg)
 
-**Speaker 3**
+[Frame 0540](frames/0540.jpg)
+
+## 15. Backtracking rejected 937 of 1,150 candidates
+
+**Speaker 2**
+
+**EN** We reran the solver offline on the initial board. Each candidate check tests one allowed row against earlier queens. The rejection rate was 81.5%. This is one search, not the sum of eight calls.
+
+**TR** İlk tahtayı çevrimdışı yeniden çözdük. Her kontrolde izin verilen bir satırı önceki vezirlerle karşılaştırdık. Adayların yüzde 81,5’i elendi. Sayılar tek aramaya ait.
+
+Frame 531 and performance/queens.csv
+
+[Frame 0531](frames/0531.jpg)
+
+## 16. The window gives access to the board
+
+**Speaker 2**
 
 **EN** Follow the rim clockwise. We encode the start as .OGBPY. A move is possible only along a rail connected to the hole.
 
 **TR** Çevreyi saat yönünde izleyin. Başlangıcı .OGBPY olarak kodluyoruz. Yalnızca boşluğa bağlı bir ray boyunca hareket edilebilir.
 
-Frames 569 and 589  [0569](frames/0569.jpg) · [0589](frames/0589.jpg)
+Frames 569 and 589
 
-## 16. Why the third click failed
+[Frame 0569](frames/0569.jpg)
+
+[Frame 0589](frames/0589.jpg)
+
+## 17. Why the third click failed
 
 **Speaker 3**
 
@@ -158,9 +222,13 @@ Frames 569 and 589  [0569](frames/0569.jpg) · [0589](frames/0589.jpg)
 
 **TR** İlk öneri başka bir graf varsaydı. Alt yuvalar arasındaki şeridin parlaklığıyla grafı seçiyoruz. Bu ölçüm iki yerleşime göre ayarlı.
 
-models/apartment.py and frames 591, 595  [0591](frames/0591.jpg) · [0595](frames/0595.jpg)
+models/apartment.py and frames 591, 595
 
-## 17. What does a greedy move optimize?
+[Frame 0591](frames/0591.jpg)
+
+[Frame 0595](frames/0595.jpg)
+
+## 18. What does a greedy move optimize?
 
 **Speaker 3**
 
@@ -168,9 +236,11 @@ models/apartment.py and frames 591, 595  [0591](frames/0591.jpg) · [0595](frame
 
 **TR** Her yöntemi aynı sembolik tahta üzerinde çalıştırdık. Yerel bir iyileşme başka bir taşı yerleştirmek için gerekli dolaylı yolu engelleyebilir.
 
-crossed.csv, .OGBPY  [0596](frames/0596.jpg)
+crossed.csv, .OGBPY
 
-## 18. What does memory add?
+[Frame 0596](frames/0596.jpg)
+
+## 19. What does memory add?
 
 **Speaker 3**
 
@@ -178,9 +248,11 @@ crossed.csv, .OGBPY  [0596](frames/0596.jpg)
 
 **TR** Ziyaret edilen durumlar tek deneme boyunca tutuluyor. Tüm seçenekler tanıdıksa tekrara izin veriliyor. Hedefe mesafeyi hesaplamıyor.
 
-evaluation/compare_chips.py and crossed.csv  [0597](frames/0597.jpg)
+evaluation/compare_chips.py and crossed.csv
 
-## 19. Why search from the goal?
+[Frame 0597](frames/0597.jpg)
+
+## 20. Why search from the goal?
 
 **Speaker 3**
 
@@ -188,9 +260,21 @@ evaluation/compare_chips.py and crossed.csv  [0597](frames/0597.jpg)
 
 **TR** Her hamlenin maliyeti bir. Bu yüzden ilk ziyaret en kısa mesafeyi veriyor. Çalışma anında çözücü mesafesi bir eksik komşuyu seçiyor.
 
-solvers/chips.py and tests/test_crossed.py  [0604](frames/0604.jpg)
+solvers/chips.py and tests/test_crossed.py
 
-## 20. BFS solved all 360 reachable starts
+[Frame 0604](frames/0604.jpg)
+
+## 21. The widest BFS layer contains 54 boards
+
+**Speaker 3**
+
+**EN** Depth zero is the target. The widest layer is depth nine. A complete reverse search gives distances that the solver can reuse on later clicks.
+
+**TR** Sıfırıncı katman hedef. En geniş katman dokuzuncu katman. Tersten aramanın bulduğu mesafeleri sonraki tıklamalarda yeniden kullanabiliyoruz.
+
+Crossed layout, performance/layers.csv
+
+## 22. BFS solved all 360 reachable starts
 
 **Speaker 3**
 
@@ -200,17 +284,31 @@ solvers/chips.py and tests/test_crossed.py  [0604](frames/0604.jpg)
 
 crossed.csv, 1440 trials
 
-## 21. What did the game accept?
+## 23. Memory reduced repeated visits
 
 **Speaker 3**
+
+**EN** On the observed starting board memory finished in 29 moves and BFS in 11. A shorter route saved 18 moves, or 62.1% relative to memory.
+
+**TR** Oyundaki başlangıçta hafızalı yöntem 29, BFS 11 hamle kullandı. Aradaki 18 hamle, hafızalı yönteme göre yüzde 62,1 tasarruf sağladı.
+
+Crossed layout, performance/benchmark.csv and crossed.csv
+
+## 24. What did the game accept?
+
+**Speaker 4**
 
 **EN** We counted actual swaps separately from attempted clicks. After inspecting the failed action we changed the graph and resumed from the current state.
 
 **TR** Gerçek yer değiştirmeleri tıklama girişimlerinden ayrı saydık. Başarısız hamleyi inceleyip grafı değiştirdik ve mevcut durumdan devam ettik.
 
-Frames 603 to 605 and clicks.csv  [0603](frames/0603.jpg) · [0605](frames/0605.jpg)
+Frames 603 to 605 and clicks.csv
 
-## 22. Two policies on the same eleven images
+[Frame 0603](frames/0603.jpg)
+
+[Frame 0605](frames/0605.jpg)
+
+## 25. Two policies on the same eleven images
 
 **Speaker 4**
 
@@ -218,9 +316,11 @@ Frames 603 to 605 and clicks.csv  [0603](frames/0603.jpg) · [0605](frames/0605.
 
 **TR** Her kareden önce keşif modelini sıfırladık. 640 çarpı 360 görünümde yuvaya 22 piksel uzaklığa kadar olan önerileri kabul ettik. Kareler tek bir yoldan geldiği için ilişkili.
 
-evaluation/apartment_replay.py and replay.csv  [0589](frames/0589.jpg)
+evaluation/apartment_replay.py and replay.csv
 
-## 23. A magnet solves the reach problem
+[Frame 0589](frames/0589.jpg)
+
+## 26. A magnet solves the reach problem
 
 **Speaker 4**
 
@@ -228,9 +328,13 @@ evaluation/apartment_replay.py and replay.csv  [0589](frames/0589.jpg)
 
 **TR** Küçük açıklıkla ilgili mesajı hatırlatın. Bu zincir sandalye, satranç kutusu, pencere ve akvaryumu birbirine bağlıyor.
 
-Frames 620, 623 and 628  [0620](frames/0620.jpg) · [0628](frames/0628.jpg)
+Frames 620, 623 and 628
 
-## 24. Why the agent returns to the living room
+[Frame 0620](frames/0620.jpg)
+
+[Frame 0628](frames/0628.jpg)
+
+## 27. Why the agent returns to the living room
 
 **Speaker 4**
 
@@ -238,9 +342,13 @@ Frames 620, 623 and 628  [0620](frames/0620.jpg) · [0628](frames/0628.jpg)
 
 **TR** Yastık ipucu ancak mutfağa gidildikten sonra kullanılabiliyor. Eski odalara dönmeyen bir arama bu bağımlılığı kaçırırdı.
 
-Frames 652 and 665  [0652](frames/0652.jpg) · [0665](frames/0665.jpg)
+Frames 652 and 665
 
-## 25. A sliding lock needs a different action
+[Frame 0652](frames/0652.jpg)
+
+[Frame 0665](frames/0665.jpg)
+
+## 28. A sliding lock needs a different action
 
 **Speaker 4**
 
@@ -248,9 +356,13 @@ Frames 652 and 665  [0652](frames/0652.jpg) · [0665](frames/0665.jpg)
 
 **TR** Sürüklemeleri görsel geri bildirimle yapay zekâ asistanı seçti. Daire politikası bu ekranda eylem önermedi. İki rolü ayrı raporluyoruz.
 
-Frames 680 and 735  [0680](frames/0680.jpg) · [0735](frames/0735.jpg)
+Frames 680 and 735
 
-## 26. Removing the last bar opens the door
+[Frame 0680](frames/0680.jpg)
+
+[Frame 0735](frames/0735.jpg)
+
+## 29. Removing the last bar opens the door
 
 **Speaker 4**
 
@@ -258,9 +370,13 @@ Frames 680 and 735  [0680](frames/0680.jpg) · [0735](frames/0735.jpg)
 
 **TR** Sahnenin değişmesi tek bir sürgünün konumundan daha güçlü bir kanıt. Kapı arkasındaki elektrik panosunu da kaydettik.
 
-Frames 749 and 751  [0749](frames/0749.jpg) · [0751](frames/0751.jpg)
+Frames 749 and 751
 
-## 27. A possible clue in the kitchen
+[Frame 0749](frames/0749.jpg)
+
+[Frame 0751](frames/0751.jpg)
+
+## 30. A possible clue in the kitchen
 
 **Speaker 4**
 
@@ -268,9 +384,13 @@ Frames 749 and 751  [0749](frames/0749.jpg) · [0751](frames/0751.jpg)
 
 **TR** Varsayımı hangi gözlemin doğrulayacağını sorun. Dört düğme tepki vermeli ve oyun geçerli birleşimi kabul etmeli.
 
-Frames 802 and 811  [0802](frames/0802.jpg) · [0811](frames/0811.jpg)
+Frames 802 and 811
 
-## 28. Two steps restore access to the next room
+[Frame 0802](frames/0802.jpg)
+
+[Frame 0811](frames/0811.jpg)
+
+## 31. Two steps restore access to the next room
 
 **Speaker 4**
 
@@ -278,9 +398,13 @@ Frames 802 and 811  [0802](frames/0802.jpg) · [0811](frames/0811.jpg)
 
 **TR** Lavabo altındaki eldiven tek başına kullanıldığında oyun yeni bir sigorta istedi. Bu yanıt aramayı belirli bir nesneye yöneltti.
 
-Frames 890, 905, 931 and 950  [0890](frames/0890.jpg) · [0931](frames/0931.jpg)
+Frames 890, 905, 931 and 950
 
-## 29. A new room creates new constraints
+[Frame 0890](frames/0890.jpg)
+
+[Frame 0931](frames/0931.jpg)
+
+## 32. A new room creates new constraints
 
 **Speaker 5**
 
@@ -288,9 +412,13 @@ Frames 890, 905, 931 and 950  [0890](frames/0890.jpg) · [0931](frames/0931.jpg)
 
 **TR** Asistan odanın yakın tarafını inceleyebiliyor. Oyun bazı uzak nesnelerle etkileşimi engelliyor. Konum hangi eylemin mümkün olduğunu etkiliyor.
 
-Frames 952, 959 and 1010  [0952](frames/0952.jpg) · [1010](frames/1010.jpg)
+Frames 952, 959 and 1010
 
-## 30. Why a tap is sometimes insufficient
+[Frame 0952](frames/0952.jpg)
+
+[Frame 1010](frames/1010.jpg)
+
+## 33. Why a tap is sometimes insufficient
 
 **Speaker 5**
 
@@ -298,9 +426,13 @@ Frames 952, 959 and 1010  [0952](frames/0952.jpg) · [1010](frames/1010.jpg)
 
 **TR** Aynı konum farklı hareketlerle farklı sonuçlar verebiliyor. İşaretleri fincanlarla karşılaştırın ve animasyon sırasında sağ alttaki düğmenin farkına dikkat edin.
 
-Frames 1106, 1113 and 1118  [1106](frames/1106.jpg) · [1113](frames/1113.jpg)
+Frames 1106, 1113 and 1118
 
-## 31. An animation can mimic a state change
+[Frame 1106](frames/1106.jpg)
+
+[Frame 1113](frames/1113.jpg)
+
+## 34. An animation can mimic a state change
 
 **Speaker 5**
 
@@ -308,9 +440,35 @@ Frames 1106, 1113 and 1118  [1106](frames/1106.jpg) · [1113](frames/1113.jpg)
 
 **TR** Çok erken örnekleme sonraki kararın girdisini değiştiriyor. Geçiş kuralını çıkarmadan önce kararlı bir ölçüm beklemek gerekiyor.
 
-Frames 1130 and 1131  [1130](frames/1130.jpg) · [1131](frames/1131.jpg)
+Frames 1130 and 1131
 
-## 32. What the results establish
+[Frame 1130](frames/1130.jpg)
+
+[Frame 1131](frames/1131.jpg)
+
+## 35. How much work did the session take?
+
+**Speaker 5**
+
+**EN** We started timing at the episode selector and stopped at the last microwave frame. The log contains 1,307 frames, including an initial capture. The rate was 15.25 inputs per minute. The episode remained open.
+
+**TR** Bölüm seçiminde süreyi başlatıp son mikrodalga karesinde durdurduk. İlk görüntüyle birlikte 1.307 kare var. Dakikada 15,25 etkileşim gerçekleşti. Bölüm tamamlanmadı.
+
+Assisted session, frames 1 to 1306. See performance/summary.csv.
+
+[Frame 1306](frames/1306.jpg)
+
+## 36. The sliding lock required 48 drags
+
+**Speaker 5**
+
+**EN** The time intervals cover frames 531 to 539, 589 to 604 and 680 to 749. Timings include the interface and intervention. They cannot rank algorithm speed.
+
+**TR** Süreler 531 ile 539, 589 ile 604 ve 680 ile 749 numaralı kareler arasını kapsıyor. Arayüz ve müdahale süresi de dahil. Bu değerlerle algoritma hızlarını sıralayamayız.
+
+Assisted session, performance/puzzles.csv
+
+## 37. What the results establish
 
 **Speaker 5**
 
@@ -318,9 +476,13 @@ Frames 1130 and 1131  [1130](frames/1130.jpg) · [1131](frames/1131.jpg)
 
 **TR** İki uzman yöntemin ödüle ulaştığını görüyoruz. Otonom başarı oranı için sabit bütçeyle temiz profillerden bağımsız denemeler gerekir.
 
-Frames 540 and 605  [0540](frames/0540.jpg) · [0605](frames/0605.jpg)
+Frames 540 and 605
 
-## 33. Episode progress on the game profile
+[Frame 0540](frames/0540.jpg)
+
+[Frame 0605](frames/0605.jpg)
+
+## 38. Episode progress on the game profile
 
 **Speaker 5**
 
@@ -328,4 +490,6 @@ Frames 540 and 605  [0540](frames/0540.jpg) · [0605](frames/0605.jpg)
 
 **TR** Başlangıç ekranıyla karşılaştırıp yalnızca değişiklikleri okuyun. Diğer bölümler için bu oturumda yeni bir tamamlanma kanıtı yok.
 
-Episode selection, final capture  [1307](progress.png)
+Episode selection, final capture
+
+[Frame 1307](progress.png)

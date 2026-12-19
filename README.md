@@ -27,7 +27,7 @@ Aşağıdaki komutları proje klasöründe çalıştırın. Yeni bir PowerShell 
 
 Kurulumdan sonra [run_spyder.py](run_spyder.py) dosyasını Spyder'da açın ve **F5** tuşuna basın. Parametre girmeniz veya Spyder yorumlayıcısını değiştirmeniz gerekmez. Başlatıcı projenin `.venv` ortamını kullanır ve çıktıyı IPython konsoluna aktarır. `main.py` parametresiz çalıştırıldığında yardım metnini gösterir.
 
-- **Oyun açıkken** istediğiniz bölüme girin. `EPISODE` değerini bu bölümün numarasına ayarlayın. **F5 varsayılan olarak gerçek fareyi kullanır ve en fazla 10 karar uygular.**
+- **Oyun açıkken** istediğiniz bölüme girin. `EPISODE` değerini bu bölümün numarasına ayarlayın. **F5 varsayılan olarak gerçek fareyi kullanır ve en fazla 1.000 karar uygular.**
 - **Oyun olmadan** denemek için `MOCK = True` ve `POLICY = None` kullanın.
 - **Model seçmek** için örneğin `POLICY = "models.apartment:decide"` yazın. Canlı modda `None` varsayılan sırayı kullanır.
 - **Sadece öneriyi görmek** için `APPLY = False` ve `STEPS = 1` kullanın. `STEPS` karar sayısını sınırlar. Canlı uygulama sırasında oyun penceresini ön planda tutun.
@@ -256,3 +256,25 @@ Eğitim ve değerlendirme kayıtlarında farklı bölümler kullanın. `--split 
 İlk iki komut oyun bağlantısını, örnek modelleri, çözücüleri ve simülasyonları test eder. Üçüncü komut tek hücreli ışık bulmacası için `[(0, 0)]` döndürür.
 
 **Otopilot hakkında** · `main.py autopilot` kendi keşif ajanını kullanır ve `--apply` beklemeden oyunu kontrol eder. `models/` altındaki modellerle oynamak için `main.py live` kullanın.
+
+## Otomatik performans ölçümü
+
+Mevcut sanal ortamı güncellemek için proje kökünde PowerShell ile şu komutu çalıştırın.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+`run_spyder.py` ile F5 ve `main.py` alt komutları aynı ölçüm katmanını kullanır. Yardım ve sürüm sorguları oturum açmaz. Oyun olmadan güvenli deneme için aşağıdaki komutu kullanabilirsiniz.
+
+```powershell
+.\.venv\Scripts\python.exe main.py live --mock --policy experiments.demo:decide --apply --steps 3
+```
+
+Her oturumun klasörü konsolda görünür. Varsayılan konum `data/metrics/<tarih-saat-komut-kimlik>/`. Değiştirmek için `TRICKY_METRICS_DIR` ortam değişkenini ayarlayın.
+
+- `evaluation/metrics.py` oturumu yönetir. `events.jsonl` çalışma sırasında satır satır yazılır. Ctrl+C ile kontrollü çıkışta işlemin bitmesini bekleyin. Süreci zorla kapatmak son dosyaların üretilmesini engelleyebilir.
+- `evaluation/metric_export.py` kapanışta `metrics.xlsx`, dolu tablolar için CSV ve uygun seriler için SVG grafikler oluşturur. `summary.csv` süreyi, girişleri, karar gecikmelerini, işlemci kullanımını ve örneklenen en yüksek RAM değerini özetler. Süreler saniye, gecikmeler milisaniye, bellek MiB cinsindendir.
+- `policies.csv` çağrı ve önerileri, `decisions.csv` seçilen kararları, `inputs.csv` aygıta gönderilen girişleri gösterir. Önizleme fare hareketi sayılmaz. Mock girişleri sanaldır. Piksel değişimi tek başına bölüm ilerlemesi anlamına gelmez.
+- Arama çalışırsa `layers.csv` BFS derinliğine göre durum sayılarını, `queens.csv` aday ve çıkmaz sayılarını verir. Önbellekten okuma yeni arama değildir. Gemini çağrılarında yalnızca servis bildirirse token sayıları alınır.
+- `python -m evaluation.historical` kayıtlı deneylerin özetini çevrimdışı olarak `data/metrics/historical/` altında yeniden üretir. Yeni oturumlar otomatik olarak bu veri kümesine katılmaz.

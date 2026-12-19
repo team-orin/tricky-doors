@@ -1,0 +1,5 @@
+﻿layout,method,trials,solved,success_pct,mean_moves,mean_revisits
+chips.csv,random,720,7,0.972,33.77916666666667,21.8625
+chips.csv,greedy,720,19,2.639,33.19444444444444,30.654166666666665
+chips.csv,memory,720,99,13.75,31.386111111111113,0.975
+chips.csv,bfs,720,720,100.0,20.177777777777777,0

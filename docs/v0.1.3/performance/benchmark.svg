@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" font-family="Arial,sans-serif" fill="#122E3C"><rect width="960" height="430" fill="white"/>
+<text x="65" y="40" font-size="23">Solved starts on the crossed board</text>
+<path d="M70 355H930" stroke="#d9e4e5"/><text x="63" y="360" text-anchor="end" font-size="12">0</text>
+<path d="M70 285H930" stroke="#d9e4e5"/><text x="63" y="290" text-anchor="end" font-size="12">90</text>
+<path d="M70 215H930" stroke="#d9e4e5"/><text x="63" y="220" text-anchor="end" font-size="12">180</text>
+<path d="M70 145H930" stroke="#d9e4e5"/><text x="63" y="150" text-anchor="end" font-size="12">270</text>
+<path d="M70 75H930" stroke="#d9e4e5"/><text x="63" y="80" text-anchor="end" font-size="12">360</text>
+<rect x="117.5" y="340.22222222222223" width="120" height="14.777777777777779" fill="#00756B"><title>random = 19</title></rect>
+<text x="177.5" y="383" font-size="13" text-anchor="middle">random</text>
+<text x="177.5" y="332.22222222222223" font-size="13" text-anchor="middle">19</text>
+<rect x="332.5" y="318.44444444444446" width="120" height="36.55555555555556" fill="#00756B"><title>greedy = 47</title></rect>
+<text x="392.5" y="383" font-size="13" text-anchor="middle">greedy</text>
+<text x="392.5" y="310.44444444444446" font-size="13" text-anchor="middle">47</text>
+<rect x="547.5" y="123.22222222222223" width="120" height="231.77777777777777" fill="#00756B"><title>memory = 298</title></rect>
+<text x="607.5" y="383" font-size="13" text-anchor="middle">memory</text>
+<text x="607.5" y="115.22222222222223" font-size="13" text-anchor="middle">298</text>
+<rect x="762.5" y="75.0" width="120" height="280.0" fill="#00756B"><title>bfs = 360</title></rect>
+<text x="822.5" y="383" font-size="13" text-anchor="middle">bfs</text>
+<text x="822.5" y="67.0" font-size="13" text-anchor="middle">360</text>
+</svg>
