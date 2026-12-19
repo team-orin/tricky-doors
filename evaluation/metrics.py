@@ -36,6 +36,8 @@ def call_policy(name, policy, obs, frame):
         result = action.get("op", "invalid") if isinstance(action, dict) else "abstain"
         return action
     finally:
+        if result in ("tap", "drag", "stop") and name.split(":")[0] in ("models.lights","models.lockpick"):
+            puzzle(name.split(":")[0].split(".")[-1])
         emit("Policies", policy=name, result=result, latency_ms=ms(start))
 
 
@@ -87,6 +89,7 @@ class Session:
         self.cpu = time.process_time()
         self.process = psutil.Process()
         self.step = 0
+        self.context = {}
         self.size = (None, None)
         self.tables = defaultdict(list)
         self.captures = []
@@ -153,6 +156,14 @@ class Session:
                 mean_ms=round(statistics.mean(x["latency_ms"] for x in rows),4)))
         self.tables["Summary"] = [dict(metric=k, value=v) for k,v in stats.items()]
         export(self.folder, self.tables)
+        if self.meta.get("version"):
+            try:
+                from evaluation.dashboard import rebuild
+                rebuild(self.folder.parent, focus=self.folder.name,
+                        launch=self.meta["command"] == "live" and not self.meta.get("mock")
+                        and os.getenv("TRICKY_DASHBOARD_OPEN", "1") == "1")
+            except Exception as exc:
+                print("Dashboard export failed, retry with main.py dashboard:", exc, file=sys.stderr)
 
 
 @contextmanager
@@ -181,7 +192,7 @@ def measure(command, root=None, *, persist=True, **meta):
 
 
 def execute(args, version):
-    meta = {k: getattr(args, k) for k in ("episode","steps","split","mock","apply","type","backend")
+    meta = {k: getattr(args, k) for k in ("episode","steps","split","mock","apply","type","backend","start_percent")
             if hasattr(args,k)}
     with measure(args.cmd, version=version, **meta) as run:
         start = time.perf_counter()
@@ -189,3 +200,38 @@ def execute(args, version):
             return args.f(args)
         finally:
             run.add("Timing", command=args.cmd, duration_ms=ms(start))
+
+def puzzle(name):
+    run = current()
+    if run and name:
+        run.context["puzzle"] = str(name)
+        emit("Detection", puzzle=str(name), detection_ms=ms(run.detect_start)
+             if hasattr(run, "detect_start") else None)
+
+
+def evidence(folder, step, before, after, action):
+    """Save game-client frames only. Never capture the desktop or prompt."""
+    if not folder or os.getenv("TRICKY_EVIDENCE", "1") == "0" or action["op"] not in ("tap", "drag"):
+        return
+    import cv2
+    try:
+        dest = folder / "screenshots"
+        dest.mkdir(exist_ok=True)
+        h, w = before.shape[:2]
+        scale = min(1, 960/w)
+        def save(label, image):
+            thumb = cv2.resize(image, (round(w*scale), round(h*scale)), interpolation=cv2.INTER_AREA)
+            ok, data = cv2.imencode(".jpg", thumb, [cv2.IMWRITE_JPEG_QUALITY, 78])
+            if ok:
+                (dest / f"{step}-{label}.jpg").write_bytes(data.tobytes())
+        save("before", before)
+        marked = before.copy()
+        for color, thick in [((0,0,0), 9), ((0,210,255), 5)]:
+            cv2.circle(marked, tuple(action["xy"]), max(16,w//50), color, thick)
+            if "to" in action:
+                cv2.arrowedLine(marked, tuple(action["xy"]), tuple(action["to"]), color, thick)
+        save("target", marked)
+        if after is not None:
+            save("after", after)
+    except (OSError, cv2.error) as exc:
+        emit("Errors", category="screenshot", error=type(exc).__name__)

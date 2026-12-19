@@ -1,4 +1,8 @@
-# Tricky Doors v0.1.3 • Oturum devri
+# Tricky Doors v0.1.4 • Oturum devri
+
+Yerel inceleme sürümü. Kullanıcı inceleyene dek commit veya push yapma. Önce README içindeki v0.1.4 bölümünü oku. F5 ayarlarında USE_VLM=True ve APPLY=True olabilir. Gerçek oyun veya API çağrısı olmadan test için mock kullan. Temel kontroller python -m unittest discover -s tests -t . ve python main.py dashboard. Ana çıktılar data/metrics, eski JSONL arşivi data/metrics/archive altındadır. Eski ve yeni deneyleri çift sayma. Ölçüm modülü, çevrimdışı panel ve değerlendirme akışı eklendi. Bilinmeyen ilerlemeyi, bulmaca başarısını ve API hatası türünü uydurma. Aşağıdaki kayıtlar önceki sürümün deney geçmişidir.
+
+## v0.1.3 • Deney geçmişi
 
 Yeni bir AI oturumunda şu istekle başla.
 

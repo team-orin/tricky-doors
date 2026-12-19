@@ -589,6 +589,8 @@ def decide(obs, bgr):
     reg = _match_registered(obs, bgr)
     if reg is not None:
         name, cfg = reg
+        from evaluation.metrics import puzzle
+        puzzle(name)
         action = _decide_registered(obs, bgr, name, cfg)
         if action is not None:
             return action
@@ -596,11 +598,15 @@ def decide(obs, bgr):
     # 2) Automatic 8x8 Queens chessboard detection.
     q_board = locate_queens(obs, bgr)
     if q_board is not None:
+        from evaluation.metrics import puzzle
+        puzzle("queens")
         return _decide_queens(obs, bgr, q_board)
 
     # 3) Automatic 3x3 / 4x4 Sliding-Tile puzzle detection + exact A*/IDA* solver.
     sl = locate_sliding(obs, bgr)
     if sl is not None:
+        from evaluation.metrics import puzzle
+        puzzle("sliding")
         s_board, s_n, s_empty = sl
         return _decide_sliding(obs, bgr, s_board, s_n, s_empty)
 

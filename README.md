@@ -278,3 +278,49 @@ Her oturumun klasörü konsolda görünür. Varsayılan konum `data/metrics/<tar
 - `policies.csv` çağrı ve önerileri, `decisions.csv` seçilen kararları, `inputs.csv` aygıta gönderilen girişleri gösterir. Önizleme fare hareketi sayılmaz. Mock girişleri sanaldır. Piksel değişimi tek başına bölüm ilerlemesi anlamına gelmez.
 - Arama çalışırsa `layers.csv` BFS derinliğine göre durum sayılarını, `queens.csv` aday ve çıkmaz sayılarını verir. Önbellekten okuma yeni arama değildir. Gemini çağrılarında yalnızca servis bildirirse token sayıları alınır.
 - `python -m evaluation.historical` kayıtlı deneylerin özetini çevrimdışı olarak `data/metrics/historical/` altında yeniden üretir. Yeni oturumlar otomatik olarak bu veri kümesine katılmaz.
+
+## v0.1.4 • Performans paneli
+
+`run_spyder.py` ile F5 ve `main.py` üzerinden çalıştırılan görevler aynı ölçüm katmanını kullanır. Komut bittiğinde veya kontrollü olarak kesildiğinde `data/metrics/dashboard.html` ve ilgili oturumdaki `dashboard.html` güncellenir. HTML dosyasını tarayıcıda doğrudan açın. İnternet ve web sunucusu gerekmez. Çalışma sırasında olaylar `events.jsonl` dosyasına yazılır. İşlemi zorla kapatırsanız son raporlar oluşmayabilir.
+
+| Spyder ayarı | Etkisi |
+|---|---|
+| `OPEN_DASHBOARD = True` | Gerçek live oturumundan sonra tarayıcıyı açar. Terminalde otomatik açmayı kapatmak için `$env:TRICKY_DASHBOARD_OPEN="0"` kullanın. |
+| `SAVE_EVIDENCE = True` | Dokunma ve sürükleme önerilerinde önce, hedef ve varsa sonra karelerini en fazla 960 piksel genişlikte JPEG olarak saklar. Kapatmak için terminalde `$env:TRICKY_EVIDENCE="0"` kullanın. `SAVE_FRAMES` tam PNG kaydı için ayrı ayardır. |
+| `START_PERCENT = None` | Doğrulanmış bir başlangıç yüzdesi biliyorsanız sayı girin. Terminal karşılığı `live --start-percent 55`. Yeni deneyde değeri kontrol edin. |
+| `MOCK = True`, `USE_VLM = False` | Oyun ve dış API kullanmadan deneme yapın. `APPLY=True` ve `MOCK=False` gerçek fareyi kullanır. VLM açıksa görüntüler dış servise gidebilir. |
+
+### Paneli yeniden üretme
+
+PowerShell'de proje kökünde çalıştırın.
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+& $py main.py dashboard --open
+& $py main.py dashboard --root data/metrics/archive --legacy data/live
+& $py main.py dashboard --open
+```
+
+İkinci komut doğrudan `data/live` altındaki eski JSONL dosyalarını ayrı bir arşive alır. Tek bir JSONL yolu da verilebilir. Son komut ana paneldeki arşiv bağlantısını etkinleştirir. Eski kayıtlarda geçen süre ilk ve son gözlem arasındadır. Yalnızca sonraki gözlemin doğruladığı işlemler sayılır. Aynı deney arşivde ve normal ölçümlerde bulunabilir. Bu iki grubun toplamlarını birleştirmeyin. Sahne ve eylem türü varsa VLM kayıtlarından gözlem kimliğiyle eşleştirilir. Geçmiş kareler yerel PNG dosyalarına bağlıdır. Projeyi taşırsanız arşivi yeniden üretin.
+
+- `evaluation/analytics.py` oranları, arama ve bulmaca özetlerini hesaplar. `evaluation/dashboard.py` eski kayıtları, inceleme dosyalarını, Excel ve ısı haritasını işler. `evaluation/dashboard.html` çevrimdışı arayüz şablonudur.
+- `all_sessions.xlsx`, `episode_comparison.csv`, `model_comparison.csv`, `puzzle_comparison.csv` ve `api_comparison.csv` oturum bazında karşılaştırma içerir. Tek oturumda `analysis_*.csv`, `screenshots/` ve tıklama varsa `heatmap.png` bulunur. Excel dosyasını kilitleyen bir uygulama varsa kapattıktan sonra dashboard komutunu tekrarlayın.
+- Görüntüler, değerlendirmeler ve makineye özgü yollar yereldir. Arşivleri paylaşmadan önce içeriklerini kontrol edin. Uzun çalışmalarda görüntüler disk alanı kullanır.
+
+### Ölçümleri doğrulama
+
+1. **Bölüm** sekmesinde başlangıç, bitiş, tamamlanma anı ve müdahale sayısını doğrulayın. Live modu kendi başına seçim ekranına geçmez. Autopilot yapılandırılmış yüzde bölgesi ve kullanılabilir OCR varsa seçim kartını okuyabilir. Tam otonom tamamlanma için gerçek live oturumu, %0 başlangıç, %100 bitiş ve doğrulanmış sıfır müdahale gerekir.
+2. **Hamleler** sekmesinde satıra tıklayın veya kaydırıcıyı kullanın. Bilinen sonuçları ve bulmaca adlarını işaretleyin. Açıklamalar eylem türünden oluşturulur. Taş tahtasında beklenen ardıl durum ekrandan okunabilirse otomatik başarı kaydedilir. Görsel değişim ve API yanıtı tek başına başarı değildir.
+3. **Değerlendirmeyi indir** ile JSON dosyasını kaydedin. Aşağıdaki komutla içe aktarın. Arşiv oturumlarında ayrıca `--root data/metrics/archive` ekleyin. Orijinal CSV ve JSONL dosyaları korunur. Yeni değerlendirme aynı oturumun önceki review.json dosyasının yerini alır.
+4. **Bulmacalar** sekmesinde aynı isimle etiketlenmiş ardışık hamleleri inceleyin. Deneme sayısı, çözüm sonucu, çözücü ve bilinen optimal uzunluğu doğrulayın. Yeni etiketten sonra oluşan aralıkları görmek için önce içe aktarın. Değişiklikleri tekrar indirip içe aktarın.
+
+```powershell
+& $py main.py dashboard --review "C:\tam\yol\oturum-review.json" --open
+```
+
+### Yorumlama sınırları
+
+- Başarı oranı doğrulanmış başarılı girişlerin sonucu bilinen girişlere oranıdır. Tekrar aynı oturumdaki aynı başlangıç koordinatıdır. Farklı sahnelerde aynı konum kullanılmış olabilir. Isı haritası tüm sahneleri birleştirir.
+- Bulmaca süresi ilk karar döngüsünün başlangıcından son kararın sonuna kadardır. Algılama gecikmesi karar döngüsünün başından politika tanıma bildirimine kadardır ve bazı politikalarda çözüm hesabını da içerir. Optimalite yüzdesi aynı birimle ölçülen optimal hamle sayısının uygulanan hamlelere oranıdır.
+- Arama sayaçları BFS, vezir geri izleme, kayan taş A* ve IDA* uygulamalarına bağlıdır. Üretilen düğümler kökü ve reddedilen adayları içerir. BFS tekrarları daha önce keşfedilen durumlar, IDA* tekrarları doğrudan geri dönüşlerdir. Derinlik öncelikli yöntemlerde frontier için etkin yol uzunluğu kullanılır. Vezirlerde her çocuk çağrısından dönüş, IDA* içinde başarısız yolun geri alınması sayılır. Etkin dallanma katsayısı çözüm derinliği d bilindiğinde 1+b+…+b^d = üretilen düğüm sayısı denklemiyle hesaplanır.
+- API yanıtı, hedefin geçerli ya da başarılı olduğu anlamına gelmez. Token oranları sağlayıcının bildirdiği tüketim üzerindendir. Prompt önbelleği, taş mesafe tablosu önbelleği ve API çağrısız hamleler farklı ölçümlerdir. Bilinmeyen hata nedenleri ve geçmişte kaydedilmeyen alanlar tahmin edilmez.

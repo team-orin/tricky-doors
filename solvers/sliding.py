@@ -8,6 +8,8 @@ Girdi : 2D liste. 0 = boş hücre. Hedef varsayılan olarak 1..N-1 sıralı, 0 s
 """
 from __future__ import annotations
 import heapq
+from time import perf_counter
+from evaluation import metrics
 from typing import List, Tuple, Optional
 
 Board = Tuple[int, ...]
@@ -78,6 +80,13 @@ class SlidingPuzzle:
         s = tuple(v for row in start for v in row)
         if not self.is_solvable(s):
             return None
+        start_time = perf_counter()
+        generated, pruned, revisited, peak, depth = 1, 0, 0, 1, 0
+        def finish(path):
+            metrics.emit("Sliding", algorithm="A*", expanded=expanded, generated=generated,
+                         pruned=pruned, revisited=revisited, max_frontier=peak, max_depth=depth,
+                         elapsed_ms=metrics.ms(start_time), solution_depth=len(path) if path is not None else None)
+            return path
         open_heap = [(self._h(s), 0, s)]
         parent = {s: (None, None)}
         g_best = {s: 0}
@@ -85,52 +94,75 @@ class SlidingPuzzle:
         while open_heap:
             f, g, b = heapq.heappop(open_heap)
             if b == self.goal:
-                return self._reconstruct(parent, b)
+                return finish(self._reconstruct(parent, b))
             if g > g_best.get(b, 1 << 30):
                 continue
+            if expanded >= max_nodes:
+                return finish(None)
             expanded += 1
-            if expanded > max_nodes:
-                return None
             for nb, click in self._neighbors(b):
+                generated += 1
+                depth = max(depth, g+1)
+                revisited += int(nb in g_best)
                 ng = g + 1
                 if ng < g_best.get(nb, 1 << 30):
                     g_best[nb] = ng
                     parent[nb] = (b, click)
                     heapq.heappush(open_heap, (ng + self._h(nb), ng, nb))
-        return None
+                    peak = max(peak, len(open_heap))
+                else:
+                    pruned += 1
+        return finish(None)
 
     # ---------- IDA* (15-puzzle ve üstü için bellek dostu) ----------
     def solve_idastar(self, start: List[List[int]]) -> Optional[List[Pos]]:
         s = tuple(v for row in start for v in row)
         if not self.is_solvable(s):
             return None
+        start_time = perf_counter()
+        generated = expanded = pruned = revisited = depth = backtracks = 0
+        def finish(path):
+            metrics.emit("Sliding", algorithm="IDA*", expanded=expanded, generated=generated,
+                         pruned=pruned, revisited=revisited, backtracks=backtracks,
+                         max_frontier=depth+1, max_depth=depth, elapsed_ms=metrics.ms(start_time),
+                         solution_depth=len(path) if path is not None else None)
+            return path
         bound = self._h(s)
         path: List[Pos] = []
 
         def search(b: Board, g: int, bound: int, prev: Optional[Board]):
+            nonlocal generated, expanded, pruned, revisited, depth, backtracks
+            depth = max(depth,g)
             f = g + self._h(b)
             if f > bound:
+                pruned += 1
                 return f, None
             if b == self.goal:
                 return -1, list(path)
+            expanded += 1
             mn = 1 << 30
             for nb, click in self._neighbors(b):
+                generated += 1
                 if nb == prev:
+                    revisited += 1
+                    pruned += 1
                     continue
                 path.append(click)
                 t, sol = search(nb, g + 1, bound, b)
                 if sol is not None:
                     return -1, sol
                 path.pop()
+                backtracks += 1
                 mn = min(mn, t)
             return mn, None
 
         while True:
+            generated += 1
             t, sol = search(s, 0, bound, None)
             if sol is not None:
-                return sol
+                return finish(sol)
             if t >= 1 << 30:
-                return None
+                return finish(None)
             bound = t
 
     def solve(self, start: List[List[int]]) -> Optional[List[Pos]]:

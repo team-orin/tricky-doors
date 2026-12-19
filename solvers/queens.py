@@ -32,7 +32,8 @@ def solve(fixed, occupied):
 
     answer = max(visit(()), default=None,
                  key=lambda p: len(set(enumerate(p, 1)) & occupied))
-    metrics.emit("Queens", fixed=len(fixed), nodes=nodes, candidate_checks=attempts,
+    metrics.emit("Queens", generated=attempts+1, expanded=nodes-solutions, pruned=rejected,
+                 backtracks=nodes-1, max_frontier=max_depth+1, fixed=len(fixed), nodes=nodes, candidate_checks=attempts,
                  rejected=rejected, dead_ends=dead_ends, solutions=solutions,
                  max_depth=max_depth, elapsed_ms=metrics.ms(start))
     return answer

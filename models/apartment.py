@@ -69,6 +69,8 @@ def queen_step(b):
         return None
     target = set(enumerate(answer,1))
     if occupied==target:
+        from evaluation.metrics import emit
+        emit("Goals", puzzle="queens", evidence="board_match")
         return None
     if selected:
         if selected in target:
@@ -98,6 +100,12 @@ def choose(bgr):
             path = chip_plan(state, edges=chip_edges(b))
         except ValueError:
             return "chips", None
+        from evaluation.metrics import current, emit
+        if not path:
+            emit("Goals", puzzle="chips", evidence="board_match")
+        elif current():
+            from solvers.chips import move
+            current().expected_chip = (current().step, move(state, path[0], chip_edges(b)))
         return 'chips',SLOTS[path[0]] if path else None
     grid = copper.read_grid(b)
     if grid:
@@ -108,7 +116,9 @@ def choose(bgr):
 def decide(obs,bgr):
     if obs.get('episode') not in (None,1):
         return None
+    from evaluation.metrics import puzzle
     name,point = choose(bgr)
+    puzzle(name)
     if not name:
         return None
     if not point:
@@ -116,3 +126,15 @@ def decide(obs,bgr):
     w,h = obs['size']
     x,y = point
     return dict(id=obs['id'],op='tap',xy=[round(x*w/640),round(y*h/360)])
+
+def verify_chip(run, after):
+    """An unreadable or transitioning board provides no evidence of success."""
+    from solvers.chips import GOAL
+    step, expected = getattr(run, "expected_chip", (None, None))
+    if step != run.step:
+        return
+    observed = read_chips(cv2.resize(after,(640,360),interpolation=cv2.INTER_AREA))
+    if observed == expected:
+        run.context["verified"] = "success"
+        if observed == GOAL:
+            run.add("Goals", puzzle="chips", evidence="board_match")

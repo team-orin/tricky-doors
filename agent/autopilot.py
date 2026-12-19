@@ -108,6 +108,9 @@ class Autopilot:
         for i in range(max_scroll):
             p = self._find(img, f'episode_{ep:02d}', f'{ep}. bölümün (episode {ep}) kartı veya kapısı')
             if p:
+                from evaluation.metrics import current
+                if current() and str(ep) in self.percent_regions:
+                    self._initial_percent = self._ocr_percent(img, ep)
                 self.dev.tap(*p); time.sleep(1.0)
                 img = self._wait_stable(10)
                 # bölüm detay ekranında "oyna/devam" düğmesi olabilir
@@ -161,6 +164,17 @@ class Autopilot:
             W, H = self.layout.width, self.layout.height
             self.dev.drag(int(W * 0.8), H // 2, int(W * 0.2), H // 2, 500); img = self._wait_stable()
         cv2.imwrite(f'data/screens/score_ep{ep:02d}.png', img)   # kanıt (rapora koyun)
+        pct = self._ocr_percent(img, ep)
+        if pct is not None:
+            return pct
+        if self.advisor:
+            try:
+                return self.advisor.read_percent(img, ep)
+            except Exception as e:
+                print('[AP] VLM yüzde hata', e)
+        return None
+
+    def _ocr_percent(self, img, ep):
         reg = self.percent_regions.get(str(ep))
         if reg:
             try:
@@ -170,19 +184,17 @@ class Autopilot:
                 crop = cv2.threshold(cv2.resize(crop, None, fx=3, fy=3), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
                 txt = pytesseract.image_to_string(crop, config='--psm 7 -c tessedit_char_whitelist=0123456789%')
                 m = re.search(r'(\d{1,3})', txt)
-                if m: return float(m.group(1))
+                if m and int(m.group(1)) <= 100: return float(m.group(1))
             except Exception as e:
                 print('[AP] OCR hata', e)
-        if self.advisor:
-            try:
-                return self.advisor.read_percent(img, ep)
-            except Exception as e:
-                print('[AP] VLM yüzde hata', e)
         return None
 
     def _record(self, ep: int, pct: Optional[float], graph: str, extra: dict):
         from evaluation.metrics import emit
-        emit("Episodes", episode=ep, percent=pct, **extra)
+        initial = getattr(self,"_initial_percent",None)
+        gain = pct-initial if initial is not None and pct is not None else None
+        emit("Episodes", episode=ep, percent=pct, start=initial, gain=gain,
+             completion_s=extra.get("seconds") if extra.get("finished") else None, **extra)
         r = json.load(open(self.results_path)) if os.path.exists(self.results_path) else {'episodes': {}}
         key = f'ep{ep:02d}'
         r['episodes'].setdefault(key, {})
@@ -194,6 +206,7 @@ class Autopilot:
     def run(self, episodes: List[int], steps: int = 600, minutes: float = 45):
         summary = {}
         for ep in episodes:
+            self._initial_percent = None
             print(f'\n========== BÖLÜM {ep} ==========')
             t0 = time.time()
             if not self.open_episode(ep):

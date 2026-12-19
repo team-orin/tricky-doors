@@ -1,0 +1,119 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Orin • Tricky Doors</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f7;color:#172e42;font:15px/1.5 "Segoe UI",sans-serif}
+header{background:#102b3e;color:white;padding:22px 5vw;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header b{letter-spacing:2px;color:#75e3cc}small{color:#597185}header small{color:#bdd1da}
+main,nav{margin:auto;width:90%;max-width:1500px}nav{display:flex;flex-wrap:wrap;gap:5px;padding:17px 0}
+button,select,input,a.file{border:1px solid #cddae2;border-radius:7px;font:inherit;padding:8px 12px;background:white;color:#174459;max-width:100%}
+button,a.file{cursor:pointer;font-weight:600;text-decoration:none}button:hover,.active,button.primary{background:#04695f;color:white;border-color:#04695f}
+a{color:#006e65}h1{font-size:26px;margin:6px 0 18px}h2{font-size:18px;margin:0 0 14px}
+.panel,.card{background:white;border:1px solid #dce4e9;padding:20px;border-radius:13px;min-width:0;margin-bottom:16px}
+.grid,.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:15px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(148px,1fr))}.card b{display:block;font-size:25px;overflow-wrap:anywhere}
+label{display:inline-flex;flex-direction:column;font-size:13px;gap:4px;margin:4px 9px 9px 0}
+.scroll{overflow:auto;max-height:58vh}table{border-collapse:collapse;font-size:14px;width:100%;white-space:nowrap;text-align:left}
+th,td{padding:10px 14px;border-bottom:1px solid #edf1f4}th{position:sticky;top:0;background:#e8f0f4;cursor:pointer}tr:hover{background:#effbf7}
+.note{padding:14px 18px;border-left:4px solid #df9838;background:#fff7e8;margin:14px 0}
+.bar{display:grid;grid-template-columns:minmax(130px,35%) 1fr 76px;gap:8px;align-items:center;font-size:13px;margin:13px 0;overflow-wrap:anywhere}
+.track{background:#edf2f4;height:14px;border-radius:4px;overflow:hidden}.track div{height:100%;background:#068878}
+img{display:block;width:100%;border-radius:9px}figure{margin:0}footer{padding:20px 5vw;color:#536c7b}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tools select{max-width:70vw}#save{background:#95efd9;color:#102b3e}
+@media(max-width:700px){.panel{padding:12px}header{padding:16px}nav{flex-wrap:nowrap;overflow:auto}nav button{white-space:nowrap}.cards{gap:6px}}
+</style>
+<header><div><b>ORIN &nbsp; / &nbsp; TRICKY DOORS</b><br><small>Performans analizi · v0.1.4</small></div>
+<div class="tools"><select id="session" aria-label="Oturum"></select><a class="file" id="book">Excel</a><button id="save">Değerlendirmeyi indir</button></div></header>
+<nav></nav><main></main><footer>Yerel analiz • Bilinmeyen değerler — ile gösterilir. İndirdiğin JSON dosyasını kalıcı olarak işlemek için proje kökünde <code>python main.py dashboard --review "dosya.json"</code> çalıştır.</footer>
+<script>
+const payload=/*DATA*/,d=payload.data,s=d.summary,r=d.session,all=payload.comparison,
+base=payload.home?'':'../',dir=payload.home?encodeURIComponent(d.id)+'/':'', $=x=>document.querySelector(x),
+esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),
+fmt=x=>x===null||x===undefined||x===''?'—':typeof x==='boolean'?(x?'Evet':'Hayır'):isFinite(Number(x))?Number(x).toLocaleString('tr-TR',{maximumFractionDigits:3}):esc(x),
+panel=(h,c)=>'<section class="panel"><h2>'+esc(h)+'</h2>'+c+'</section>',
+cards=obj=>'<div class="cards">'+Object.entries(obj).map(([k,v])=>'<div class="card"><small>'+esc(k)+'</small><b>'+fmt(v)+'</b></div>').join('')+'</div>',
+note=t=>'<div class="note">'+esc(t)+'</div>',empty='<small>Bu oturumda kayıt yok.</small>',
+tabs=['Genel bakış','Bölüm','Modeller','Arama','Bulmacalar','Hamleler','Isı haritası','API','Hatalar','Oturumlar'],
+review={id:d.id,actions:{},puzzles:{},...d.review};
+let ix=0,dirty=false,tab=0;
+function table(rows){
+ if(!rows.length)return empty;
+ const cols=[...new Set(rows.flatMap(Object.keys))];
+ return '<div class="scroll"><table><thead><tr>'+cols.map(k=>'<th>'+esc(k.replaceAll('_',' '))+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(row=>'<tr>'+cols.map(k=>'<td data-value="'+esc(row[k])+'">'+(k==='id'?'<a href="'+base+encodeURIComponent(row[k])+'/dashboard.html">'+esc(row[k])+'</a>':fmt(row[k]))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+}
+function bars(rows,key,value){
+ if(!rows.length)return empty;
+ const max=Math.max(.001,...rows.map(x=>+x[value]||0));
+ return rows.map(a=>'<div class="bar"><span>'+esc(a[key]).replace('models.','').replace(':decide','')+'</span><div class="track"><div style="width:'+Math.max(0,100*a[value]/max)+'%"></div></div><b>'+fmt(a[value])+'</b></div>').join('')
+}
+function field(label,key,v,type='number'){
+ return '<label>'+esc(label)+'<input data-key="'+key+'" type="'+type+'" value="'+esc(v)+'" '+(type==='number'?'min="0" step="any"':'maxlength="160"')+'></label>'
+}
+function bind(id,obj){
+ document.querySelectorAll('#'+id+' [data-key]').forEach(el=>el.oninput=()=>{
+ const k=el.dataset.key;
+ if(el.value==='')delete obj[k];else obj[k]=k==='solved'?el.value==='true':el.value;
+ dirty=true;$('#save').textContent='Değişiklikleri indir •'
+ })
+}
+function select(label,key,v,items){
+ return '<label>'+label+'<select data-key="'+key+'">'+items.map(([k,t])=>'<option value="'+k+'" '+(String(v)===k?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
+}
+function timeline(){
+ if(!d.actions.length)return empty;
+ const a=d.actions[ix],u=review.actions[a.step]??={};
+ return panel('Adım '+a.step+' / '+d.actions.length,
+ '<div class="tools"><button id="prev">←</button><input id="slider" type="range" min="0" max="'+(d.actions.length-1)+'" value="'+ix+'" style="flex:1"><button id="next">→</button></div>'+
+ '<p>'+esc(a.policy)+' · '+fmt(a.model)+' · '+fmt(a.description)+' · '+fmt(a.scene)+'</p>'+
+ cards({'Uygulanan':a.op,'Hedef':a.x==null?null:a.x+' × '+a.y,'Karar (ms)':a.decision_ms,'Değişim (%)':a.change_pct,'Tekrar':a.repeat,'API':a.api_calls})+
+ (a.images.length?'<div class="grid">'+a.images.map(k=>{const url=dir+'screenshots/'+a.step+'-'+k+'.jpg';return '<figure><a href="'+url+'"><img src="'+url+'"></a><figcaption>'+({before:'Önce',target:'Önerilen hedef',after:'Sonra'})[k]+'</figcaption></figure>'}).join('')+'</div>':a.legacy?'<div class="grid">'+Object.entries(a.legacy).map(([k,url])=>'<figure><img src="'+esc(url)+'"><figcaption>'+esc(k)+'</figcaption></figure>').join('')+'</div>':note('Bu adım için görsel kaydedilmemiş.'))+
+ '<div id="label">'+(a.valid?select('Doğrulanmış sonuç','result',u.result??a.result,[['','Bilinmiyor'],['success','Başarılı'],['failed','Başarısız'],['wrong_object','Yanlış nesne'],['invalid','Geçersiz hedef']]):'Önizleme veya giriş yok. ')+field('Bulmaca','puzzle',u.puzzle??a.puzzle,'text')+field('Kısa açıklama','note',u.note,'text')+'</div>')+
+ panel('Zaman çizelgesi',table(d.actions.map(({images,legacy,...a})=>a)))
+}
+function show(n){
+ tab=n;document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',i===n));
+ let html='<h1>'+tabs[n]+'</h1>';
+ if(n===0){
+ if(String(s.status).startsWith('legacy'))html+=note('JSONL arşivi · Süre, ilk ve son gözlem arasındadır. Yalnızca sonraki gözlemin doğruladığı eylemler sayıldı. Arşiv ile ana oturumları toplama.');
+ if(payload.archive)html+='<p><a href="archive/dashboard.html">Eski JSONL oturum arşivini aç →</a></p>';
+ html+=cards({'Bölüm':s.episode,'Süre (sn)':r.elapsed_s,'Giriş':r.inputs,'Karar (ms)':s.decision_mean_ms,'API süresi (sn)':r.api_wait_s,'Tekrar (%)':r.repeat_pct})+
+ '<div class="grid">'+panel('Politika önerileri',bars(d.models,'policy','proposals'))+panel('API bekleme süresi (sn)',bars(d.api,'model','wait_s'))+'</div>'+
+ note('Durum '+s.status+' · '+r.mode+' · '+(s.changed_over_2pct??'—')+' girişte ekran değişimi %2 üzerinde. Görsel değişim bulmacanın çözüldüğünü kanıtlamaz.')+
+ panel('Oturum bilgileri',(d.excel?'<a href="'+dir+'metrics.xlsx">Oturum Excel dosyası</a> · ':'')+'<a href="'+dir+'summary.csv">Özet CSV</a>'+table(Object.entries(s).map(([metric,value])=>({metric,value}))))
+ }
+ if(n===1)html+=cards({'Başlangıç (%)':r.start,'Bitiş (%)':r.end,'Puan / dk':r.points_per_min,'Giriş / puan':r.inputs_per_point,'Otonom tamamlama':r.autonomous})+
+ panel('Seçim ekranından doğrula','<div id="progress">'+field('Başlangıç (%)','start',review.start??r.start)+field('Bitiş (%)','end',review.end??r.end)+field('İnsan müdahalesi','interventions',review.interventions)+field('Tamamlama anı (sn)','completion_s',review.completion_s)+'</div>'+note('Kaydetmek için değerlendirmeyi indir ve sayfa altındaki komutla içe aktar. Boş değerler bilinmiyor olarak kalır.'))+panel('Otomatik bölüm okumaları',table(d.episodes))+panel('Ölçümler',table([r]));
+ if(n===2)html+=panel('Ortalama karar süresi (ms)',bars(d.models,'policy','mean_ms'))+panel('Politikalar',table(d.models))+panel('API modelleri',table(d.api))+note('Başarı yüzdesinin paydası sonucu doğrulanmış hamlelerdir. API yanıtı ve oyun başarısı ayrı ölçülür. Eski oturumlarda kesin model atfı bulunmayabilir.');
+ if(n===3)html+=panel('Arama sayaçları',table(d.searches))+panel('BFS katmanları',bars(d.layers,'depth','states')+table(d.layers))+panel('Taş planları',table(d.chips))+note('Branching, kök hariç üretilen adayların genişletilen düğümlere oranıdır. Effective b yalnızca çözüm derinliği bilinen aramalarda hesaplanır.');
+ if(n===4)html+=note('Ardışık aynı bulmaca etiketleri bir aralık oluşturur. Eksik etiketleri Hamleler ekranında girip içe aktar. Sonuçları doğrulamadan çözüm süresi hesaplanmaz.')+panel('Bulmaca aralıkları',table(d.puzzles))+d.puzzles.map(p=>{let v=review.puzzles[p.first]??={};return panel(p.puzzle+' · '+p.first+'–'+p.last,'<div id="p'+p.first+'">'+field('Çözücü','solver',v.solver??p.solver,'text')+field('Deneme','attempts',v.attempts)+field('Optimal hamle','optimal',v.optimal??p.optimal)+select('Çözüldü','solved',v.solved??p.solved,[['','Bilinmiyor'],['true','Evet'],['false','Hayır']])+'</div>')}).join('');
+ if(n===5)html+=timeline();
+ if(n===6)html+=panel('Tıklama yoğunluğu',d.heat?'<img style="max-width:960px" src="'+dir+'heatmap.png"><p>Beyaz halkalar tıklama konumlarıdır. Açık renk daha yüksek yoğunluğu gösterir. Tüm sahneler aynı alana ölçeklendi.</p>':empty);
+ if(n===7)html+=cards({'Token':r.tokens,'Token / başarı':r.tokens_per_success,'Token / puan':r.tokens_per_point,'Model geçişi':r.model_switches,'Önbellek (%)':r.prompt_cache_pct})+panel('Yanıt oranı (%)',bars(d.api,'model','response_pct'))+panel('İstekler',table(d.api))+panel('Yedek modele geçiş',table(d.fallbacks));
+ if(n===8)html+=cards({'Yanıtsız':r.no_response,'Zaman aşımı':r.timeouts,'HTTP 429':r.http429,'Geçersiz koordinat':r.invalid_coordinates})+panel('Hatalar ve yanıtsız istekler',table(d.errors))+panel('Atlanan veya başarısız hamleler',table(d.actions.filter(a=>a.skipped||a.result&&a.result!=='success')))+panel('Tekrarlanan koordinatlar',table(d.actions.filter(a=>a.repeat)));
+ if(n===9)html+=(payload.archive?'<p><a href="archive/dashboard.html">Eski JSONL oturum arşivini aç</a></p>':'')+panel('Oturum karşılaştırması','<p><a href="'+base+'all_sessions.xlsx">Birleşik Excel</a> · <a href="'+base+'model_comparison.csv">Modeller</a> · <a href="'+base+'episode_comparison.csv">Bölümler</a></p>'+table(all))+note('Karşılaştırma için aynı başlangıç, bölüm, süre bütçesi ve müdahale koşullarını kullan.');
+ $('main').innerHTML=html;
+ if(n===1)bind('progress',review);
+ if(n===4)d.puzzles.forEach(p=>bind('p'+p.first,review.puzzles[p.first]));
+ if(n===5&&d.actions.length){
+ document.querySelectorAll('tbody tr').forEach((tr,i)=>{tr.style.cursor='pointer';tr.onclick=()=>{ix=i;show(5);scrollTo(0,0)}});
+
+ bind('label',review.actions[d.actions[ix].step]);
+ $('#prev').onclick=()=>{ix=Math.max(0,ix-1);show(5)};
+ $('#next').onclick=()=>{ix=Math.min(d.actions.length-1,ix+1);show(5)};
+ $('#slider').onchange=e=>{ix=+e.target.value;show(5)}
+ }
+ document.querySelectorAll('th').forEach(th=>th.onclick=()=>{
+ const body=th.closest('table').tBodies[0],k=th.cellIndex;
+ th.asc=!th.asc;const val=r=>r.cells[k].dataset.value;
+ [...body.rows].sort((a,b)=>(th.asc?1:-1)*(isFinite(val(a))&&isFinite(val(b))?val(a)-val(b):val(a).localeCompare(val(b)))).forEach(row=>body.append(row))
+ })
+}
+$('#book').href=base+'all_sessions.xlsx';
+$('#session').innerHTML=all.map(x=>'<option '+(x.id===d.id?'selected':'')+'>'+esc(x.id)+'</option>').join('');
+$('#session').onchange=e=>location.href=base+encodeURIComponent(e.target.value)+'/dashboard.html';
+$('#save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(review,null,2)],{type:'application/json'}));a.download=d.id+'-review.json';a.click();dirty=false;$('#save').textContent='Değerlendirmeyi indir';setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};
+tabs.forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>show(i);$('nav').append(b)});
+show(0)
+</script></html>

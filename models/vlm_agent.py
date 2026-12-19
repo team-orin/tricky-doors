@@ -1307,13 +1307,22 @@ def _gemini_request(
     from time import perf_counter
     started = perf_counter()
     raw = None
+    error = ""
+    code = None
     try:
         with urllib.request.urlopen(req, timeout=eff_timeout) as resp:
             raw = json.loads(resp.read().decode("utf-8"))
+            code = getattr(resp, "status", None)
+    except Exception as exc:
+        code = getattr(exc, "code", None)
+        error = "timeout" if isinstance(getattr(exc,"reason",exc), TimeoutError) else type(exc).__name__
+        raise
     finally:
         usage = raw.get("usageMetadata") or {} if isinstance(raw, dict) else {}
         metrics.emit("Gemini", model=model, request_ms=metrics.ms(started),
-                     response_received=isinstance(raw, dict),
+                     response_received=isinstance(raw, dict), http_status=code, error=error,
+                     cached_tokens=usage.get("cachedContentTokenCount"),
+                     candidates_present=bool(raw.get("candidates")) if isinstance(raw,dict) else False,
                      prompt_tokens=usage.get("promptTokenCount"),
                      output_tokens=usage.get("candidatesTokenCount"),
                      total_tokens=usage.get("totalTokenCount"))
@@ -1350,6 +1359,8 @@ def _call_gemini(
 ) -> dict:
     """Call Gemini with graduated 429 cooldown, RPM wait recovery, and multi-tier failover."""
     global _LAST_USED_MODEL
+    from evaluation import metrics
+    previous_model = None
     images = [jpeg_b64] + list(extra_images or [])
     last_err: Optional[Exception] = None
     for round_idx in range(2):
@@ -1366,6 +1377,9 @@ def _call_gemini(
             max_tries = 1 if m_name.startswith("gemma") else 2
             for attempt in range(max_tries):
                 try:
+                    if previous_model and previous_model != m_name:
+                        metrics.emit("Fallbacks", source=previous_model, destination=m_name)
+                    previous_model = m_name
                     res = _gemini_request(
                         api_key, m_name, tc, images, prompt,
                         system_prompt=system_prompt, max_tokens=max_tokens, timeout=timeout,
@@ -2884,6 +2898,18 @@ def _decide_local_visual_fallback(
 
 
 def decide(obs, bgr):
+    from evaluation.metrics import current
+    out = _decide(obs, bgr)
+    run = current()
+    if run and out and _SESSION and isinstance(_SESSION.last_meta, dict):
+        info = _SESSION.last_meta
+        run.context.setdefault("purpose", str(info.get("kind") or out["op"])[:60])
+        run.context.setdefault("scene", str(info.get("scene") or "")[:60])
+        run.context["source"] = "Gemini" if run.context.get("model") else "local"
+    return out
+
+
+def _decide(obs, bgr):
     """Propose one semantically grounded action via Gemini + Semantic Room Frontier + Symbolic Memory."""
     api_key = get_api_key()
     if not api_key:
@@ -3566,7 +3592,15 @@ def decide(obs, bgr):
                 _save_memory(st)
                 return {"id": obs["id"], "op": "tap", "xy": [fpx, fpy]}
 
+        from evaluation import metrics
+        if atype in ("tap","drag","use_item") and not (0 <= nx <= 1000 and 0 <= ny <= 1000):
+            metrics.emit("Errors", category="coordinate", model=_LAST_USED_MODEL, error="Outside normalized board")
         action = _plan_to_action(st, obs, bgr, cur_scene, plan, w, h, slots, is_modal)
+        if action is None:
+            metrics.emit("Errors", category="rejected_target", model=_LAST_USED_MODEL, error="Plan rejected")
+        elif metrics.current():
+            metrics.current().context.update(model=_LAST_USED_MODEL, scene=cur_scene.id,
+                                             purpose=str(atype)[:60])
         if action is None and attempt == 0:
             extra_warn = f"Previous target ({nx},{ny}) was inside a forbidden HUD area. Pick a valid gameplay target or action_type='back'."
             continue

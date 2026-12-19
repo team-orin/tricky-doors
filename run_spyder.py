@@ -11,7 +11,11 @@ APPLY = True            # True gerçek oyunda fareyi kontrol eder.
 STEPS = 1000              # En fazla kaç karar alınacak?
 MOCK = False            # True ile Steam olmadan örnek odayı çalıştırın.
 SAVE_FRAMES = False     # Görüntüleri data/live altında sakla.
-USE_VLM = False         # True ile yapılandırılmış dış model kullanılabilir.
+USE_VLM = True        # True ile yapılandırılmış dış model kullanılabilir.
+
+OPEN_DASHBOARD = True   # Gerçek oturum bitince tarayıcıda aç.
+SAVE_EVIDENCE = True    # Küçük önce/hedef/sonra görüntüleri.
+START_PERCENT = None    # Seçim ekranında doğruladıysanız 0-100 arası girin.
 
 
 def main():
@@ -25,6 +29,8 @@ def main():
         cmd.append("--mock")
     else:
         cmd.extend(["--episode", str(EPISODE)])
+        if START_PERCENT is not None:
+            cmd.extend(["--start-percent", str(START_PERCENT)])
     policy = POLICY or ("experiments.demo:decide" if MOCK else None)
     if policy:
         cmd.extend(["--policy", policy])
@@ -38,6 +44,8 @@ def main():
     for key in ("PYTHONPATH", "PYTHONHOME"):
         env.pop(key, None)
     env.update(PYTHONUTF8="1", PYTHONNOUSERSITE="1", TRICKY_VLM=str(int(USE_VLM)))
+    env.update(TRICKY_DASHBOARD_OPEN=str(int(OPEN_DASHBOARD)),
+               TRICKY_EVIDENCE=str(int(SAVE_EVIDENCE)))
     print("Python:", python)
     print("Ortam:", "Simülasyon" if MOCK else f"Tricky Doors / bölüm {EPISODE}")
     print("Mod:", "Uygulama" if APPLY else "Önizleme")

@@ -104,6 +104,13 @@ def main(argv=None):
     print(BANNER, file=sys.stderr, flush=True)
     from solvers import REGISTRY
     sp = p.add_subparsers(dest="cmd", required=True)
+    from evaluation.dashboard import command
+    dashboard = sp.add_parser("dashboard", help="Rebuild offline performance reports")
+    dashboard.add_argument("--root", type=Path)
+    dashboard.add_argument("--legacy", type=Path, help="Import a live JSONL file or directory")
+    dashboard.add_argument("--review", type=Path, help="Import a dashboard review JSON")
+    dashboard.add_argument("--open", action="store_true")
+    dashboard.set_defaults(f=command)
     from bridge.runner import add_command
     add_command(sp)
     from bridge import demo
@@ -126,6 +133,8 @@ def main(argv=None):
         p.print_help()
         return
     a = p.parse_args(args)
+    if a.cmd == "dashboard":
+        return a.f(a)
     from evaluation import metrics
     metrics.execute(a, VERSION)
 

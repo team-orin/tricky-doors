@@ -46,13 +46,21 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
             if i == steps:
                 break
             started = time.perf_counter()
+            if recorder:
+                recorder.context = {}
+                recorder.detect_start = started
             for name, policy in policies:
                 action = deepcopy(metrics.call_policy(name, policy, deepcopy(obs), frame.copy()))
                 if action is not None:
                     break
             else:
                 name, action = "abstain", {"id": obs["id"], "op": "stop"}
-            validate(action, obs["id"], obs["size"])
+            try:
+                validate(action, obs["id"], obs["size"])
+            except ValueError as exc:
+                metrics.emit("Errors", category="coordinate" if "pixels" in str(exc) or "hint" in str(exc)
+                             else "schema", policy=name, error=str(exc))
+                raise
             decision_ms = metrics.ms(started)
             proposed, selected = action, name
             if recorder and recorder.cancelled():
@@ -70,15 +78,23 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
                 previous = current[0]["previous"] if current else {}
                 executed = previous["action"]["op"] if current else "stop"
                 x,y = proposed.get("xy", (None,None))
+                if selected == "models.apartment:decide" and executed == "tap" and current:
+                    from models.apartment import verify_chip
+                    verify_chip(recorder, current[1])
                 recorder.add("Decisions", policy=selected, proposed=proposed["op"],
+                             observation_id=obs["id"], **recorder.context,
                              x=x, y=y, executed=executed, preview=preview,
                              skipped=not preview and executed != proposed["op"],
                              change=previous.get("change"), decision_ms=decision_ms,
                              cycle_ms=metrics.ms(started), candidates=len(obs["candidates"]),
                              inventory=len(obs["inventory"]))
+                metrics.evidence(recorder.folder, i+1, frame, current[1] if current else None, proposed)
             if current is None:
                 break
     except RuntimeError as exc:
+        metrics.emit("Errors", category="live", error=str(exc) if str(exc) in (
+            "Scene changed during inference", "No two consistent captures",
+            "Game lost focus or window geometry changed") else type(exc).__name__)
         emit(error=str(exc))
         raise
 
@@ -90,6 +106,7 @@ def add_command(commands):
     p.add_argument("--frames", action="store_true", help="Save PNG frames beside JSONL")
     p.add_argument("--policy", action="append", help="Ordered module:function override")
     p.add_argument("--steps", type=int, default=1)
+    p.add_argument("--start-percent", type=float, help="Verified initial progress, 0-100")
     p.add_argument("--episode", type=int, choices=range(1,26))
     p.add_argument("--split", choices=["probe","train","eval"], default="probe")
     p.add_argument("--out", type=Path, default=Path("data/live"))
@@ -101,6 +118,8 @@ def execute(a):
     if a.steps < 1 or (a.split != "probe" and
                         (a.episode is None or a.mock or not a.apply)):
         raise SystemExit("Positive steps required. train/eval require Steam --apply --episode")
+    if getattr(a, "start_percent", None) is not None and not 0 <= a.start_percent <= 100:
+        raise SystemExit("Invalid starting percentage")
     policies = []
     for spec in a.policy or POLICIES:
         module, func = spec.split(":")
