@@ -1,5 +1,0 @@
-﻿step,source,description,seconds,policy,model,purpose,scene,puzzle,op,x,y,decision_ms,change_pct,repeat,valid,result,note,api_calls,skipped,preview,proposed,images
-1,,Select the target,3.322314977645874,models.vlm_agent:decide,,tap,S02,,tap,844.0,257.0,,50.9195,False,True,,,0,False,False,tap,"['before', 'target', 'after']"
-2,,Select the target,7.815032005310059,models.vlm_agent:decide,,tap,S03,,tap,800.0,315.0,,1.1731,False,True,,,0,False,False,tap,"['before', 'target', 'after']"
-3,,Select the target,13.516900777816772,models.vlm_agent:decide,,tap,S03,,tap,831.0,387.0,,0.0803,False,True,,,0,False,False,tap,"['before', 'target', 'after']"
-4,,Select the target,17.392447233200073,models.vlm_agent:decide,,tap,S03,,tap,847.0,414.0,,0.064,False,True,,,0,False,False,tap,"['before', 'target', 'after']"

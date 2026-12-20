@@ -159,7 +159,7 @@ def execute(a):
         return session(FakeGame(), lambda: None)
 
     import subprocess
-    from interface.windows_game import WindowsGame, user32
+    from interface.windows_game import AgentInterrupted, WindowsGame, user32
 
     game = WindowsGame(launch=False)
     try:
@@ -182,5 +182,10 @@ def execute(a):
                 raise RuntimeError("Game lost focus or window geometry changed")
 
         session(game, guard)
+    except AgentInterrupted as reason:
+        recorder = metrics.current()
+        if recorder is not None:
+            recorder.meta["interrupted"] = True
+        print(reason)
     finally:
         game.sct.close()

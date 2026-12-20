@@ -2,16 +2,6 @@
 
 Bu proje, bir yapay zekâ modelinin Steam’de açık olan Tricky Doors oyununu görmesini ve fareyle oynamasını sağlar. Model her adımda **oyun görüntüsünü ve o ana ait gözlemi** alır. Karşılığında **tek bir hamle** önerir. Program hamleyi denetler, istenirse oyunda uygular ve yeni görüntüyü modele iletir.
 
-## Örnek dashboard
-
-Python kurmadan incelemek için depoyu **Code → Download ZIP** ile indirin, ZIP’i çıkarın ve [docs/v0.1.4/dashboard.html](docs/v0.1.4/dashboard.html) dosyasını tarayıcıda açın. GitHub, HTML dosyasının kaynak kodunu gösterir. Görseller ve Excel bağlantıları için klasör yapısını koruyun.
-
-[![Örnek oturumun performans paneli](docs/v0.1.4/preview.png)](docs/v0.1.4/README.md)
-
-**01-live** oturumunda 46 tıklamanın ve 54 Gemini isteğinin ölçümleri bulunur. Sağ üstten **02-fireplace** oturumunu seçip **Hamleler** sekmesini açarak dört tıklamanın önce, hedef ve sonra görüntülerini inceleyebilirsiniz.
-
-[Örnek veri açıklaması](docs/v0.1.4/README.md) · [Karşılaştırmalı Excel](docs/v0.1.4/all_sessions.xlsx) · [118 kayıtlık arşiv özeti](docs/v0.1.4/archive_summary.csv)
-
 Açık oyun penceresini modele bağlamak için `python main.py live` komutunu çalıştırın. **Varsayılan olarak yalnızca öneriler gösterilir.** Hamleleri oyunda uygulamak için `--apply` ekleyin.
 
 [Kurulum](#kurulum) · [Spyder ile çalıştırma](#spyder-ile-çalıştırma) · [İlk deneme](#ilk-deneme) · [Proje ve dosya yapısı](#proje-ve-dosya-yapısı) · [Model seçimi](#model-seçimi) · [Steam üzerinde oynatma](#steam-üzerinde-oynatma) · [Yeni model ekleme](#yeni-model-ekleme)

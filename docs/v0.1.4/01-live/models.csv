@@ -1,7 +1,0 @@
-﻿policy,calls,proposals,mean_ms
-models.lights:decide,47,0,81.4446
-models.lockpick:decide,47,0,54.8981
-models.apartment:decide,47,0,5.4538
-models.escape:decide,47,0,1.8149
-models.puzzles:decide,47,0,39.6427
-models.vlm_agent:decide,47,47,9478.0958
