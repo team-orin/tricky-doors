@@ -185,7 +185,13 @@ atexit.register(_WORKER.close)
 
 def read_text(bgr_crop: np.ndarray, upscale: int = 2) -> str:
     """Run fast offline WinRT OCR on an arbitrary BGR image crop (returns '' if unavailable)."""
-    return _WORKER.recognize_bgr(bgr_crop, upscale=upscale)
+    result = _WORKER.recognize_bgr(bgr_crop, upscale=upscale)
+    if result:
+        from evaluation import metrics
+        if getattr(metrics.current(), "gallery", None):
+            from evaluation.presentation import capture
+            capture(metrics.current(), "text", result)
+    return result
 
 
 def _find_tooltip_box(strip: np.ndarray) -> Optional[np.ndarray]:

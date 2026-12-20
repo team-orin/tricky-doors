@@ -44,6 +44,7 @@ import numpy as np
 
 from bridge.schema import CONFIG, reserved
 from perception.screen import THUMB
+from models import recovery
 
 Point = Tuple[int, int]
 FrontierItem = Tuple[str, int, int]  # (name, nx, ny)
@@ -234,6 +235,9 @@ class VLMSession:
     new_item_alert: bool = False
     item_consumed_alert: bool = False
     consecutive_errors: int = 0
+    routes: dict = field(default_factory=dict)
+    recovery: dict = field(default_factory=dict)
+    next_sid: int = 0
 
 
 _SESSION: Optional[VLMSession] = None
@@ -328,6 +332,9 @@ def _save_memory(st: VLMSession) -> None:
             "slot_hashes": {str(k): v for k, v in st.slot_hashes.items()},
             "dead_combines": [list(p) for p in st.dead_combines[-30:]],
             "history": st.history[-25:],
+            "routes": st.routes,
+            "recovery": st.recovery,
+            "next_sid": st.next_sid,
             "held_slot_idx": st.held_slot_idx,
             "scenes": {
                 sid: {
@@ -349,7 +356,9 @@ def _save_memory(st: VLMSession) -> None:
                 for sid, s in st.scenes.items()
             },
         }
-        st.memory_path.write_text(json.dumps(payload, indent=1, ensure_ascii=False), encoding="utf-8")
+        tmp = st.memory_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload, indent=1, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(st.memory_path)
     except Exception:
         pass
 
@@ -441,6 +450,22 @@ def _load_memory(st: VLMSession) -> None:
                 sc = st.scenes[m.group(1)]
                 if m.group(2) not in sc.clues:
                     sc.clues.append(m.group(2))
+        st.next_sid = max([int(data.get("next_sid", 0))] +
+                          [int(k[1:])+1 for k in st.scenes if k[1:].isdigit()])
+        st.routes = data.get("routes") or {}
+        st.recovery = data.get("recovery") or {}
+        original_count = len(st.scenes)
+        recovery.repair_rooms(st)
+        if len(st.scenes) < original_count:
+            backup = st.memory_path.with_suffix(".before-merge.json")
+            try:
+                with backup.open("xb") as out:
+                    out.write(st.memory_path.read_bytes())
+            except FileExistsError:
+                pass
+            except OSError as error:
+                print("Memory backup failed:", error, file=sys.stderr)
+                st.memory_path = None
         # Clean up stale overlapping portals where a locked modal was later superseded by a full room!
         if "S00" in st.scenes:
             st.scenes["S00"].clue_b64 = ""
@@ -556,6 +581,13 @@ def _find_or_create_scene(
             best_room, best_rd = sc, d
     if best_room is not None:
         return best_room, False
+    # A previously mislabelled full room can be recovered even without an alias.
+    for sc in st.scenes.values():
+        if sc.is_modal and len(sc.portals) >= 2 and "(+)" not in sc.name:
+            matched, d = _scenes_match(sc.fp, full_fp)
+            if matched and d < .012:
+                sc.is_modal = False
+                return sc, False
 
     is_modal = modal_box is not None
     fp = _fingerprint(obs, bgr, modal_box=modal_box)
@@ -569,7 +601,11 @@ def _find_or_create_scene(
             best, best_d = sc, d
     if best is not None:
         return best, False
-    sid = f"S{len(st.scenes):02d}"
+    st.next_sid = max(len(st.scenes), st.next_sid)
+    while f"S{st.next_sid:02d}" in st.scenes:
+        st.next_sid += 1
+    sid = f"S{st.next_sid:02d}"
+    st.next_sid += 1
     sc = VLMScene(id=sid, fp=fp, is_modal=is_modal)
     st.scenes[sid] = sc
     return sc, True
@@ -1305,6 +1341,9 @@ def _gemini_request(
     )
     from evaluation import metrics
     from time import perf_counter
+    guard = getattr(metrics.current(), "focus_guard", None)
+    if guard and not guard.cloud_ready():
+        raise RuntimeError("Focus changed")
     started = perf_counter()
     raw = None
     error = ""
@@ -1362,8 +1401,14 @@ def _call_gemini(
     from evaluation import metrics
     previous_model = None
     images = [jpeg_b64] + list(extra_images or [])
+    if getattr(metrics.current(), "gallery", None):
+        from evaluation.presentation import capture
+        capture(metrics.current(), "images", images)
     last_err: Optional[Exception] = None
+    guard = getattr(metrics.current(), "focus_guard", None)
     for round_idx in range(2):
+        if guard and not guard.cloud_ready():
+            raise RuntimeError("Focus changed")
         chain = _active_model_chain(model)
         now = time.monotonic()
         # If every model is currently on cooldown and one recovers soon, sleep cleanly instead of hammering 429s!
@@ -1376,6 +1421,8 @@ def _call_gemini(
         for m_name, tc in chain:
             max_tries = 1 if m_name.startswith("gemma") else 2
             for attempt in range(max_tries):
+                if guard and not guard.cloud_ready():
+                    raise RuntimeError("Focus changed")
                 try:
                     if previous_model and previous_model != m_name:
                         metrics.emit("Fallbacks", source=previous_model, destination=m_name)
@@ -1873,7 +1920,8 @@ def _process_previous(
         st.pending_step2 = None
         st.macro_queue.clear()
         return
-    if not str(prev.get("policy", "")).endswith("vlm_agent:decide"):
+    if ((prev.get("action") or {}).get("op") == "wait"
+            or not str(prev.get("policy", "")).endswith("vlm_agent:decide")):
         st.pending_step2 = None
         st.macro_queue.clear()
         return
@@ -2953,9 +3001,11 @@ def _decide(obs, bgr):
     if cur_scene.id == "S00":
         cur_scene.is_modal = False
         modal_box = None
-    elif modal_box is not None:
-        cur_scene.is_modal = True
+    elif not cur_scene.is_modal:
+        # A full-frame match overrides a transient bright rectangle inside the room.
+        modal_box = None
     is_modal = cur_scene.is_modal
+    recovery.track(st, obs, cur_scene, cur_inv_count, in_solve_hud)
     _process_previous(st, obs, bgr, cur_scene, cur_inv_count, w, h, modal_box=modal_box, scene_is_new=scene_is_new)
     # Refresh is_modal after _process_previous (e.g. inspect_lift / combine_items opening a frameless (+) assembly view!)
     is_modal = cur_scene.is_modal
@@ -3240,6 +3290,38 @@ def _decide(obs, bgr):
             _save_memory(st)
             return {"id": obs["id"], "op": "tap", "xy": [bx, by]}
 
+    # Break repeated portal sweeps without sending another image to Gemini.
+    remaining = st.recovery.get(cur_scene.id, 0)
+    if remaining and not in_solve_hud and st.held_slot_idx is None and not st.pending_step2:
+        st.macro_queue.clear()
+        def valid(x, y):
+            px, py = _norm_to_px(x, y, w, h)
+            if _in_forbidden_hud(px, py, w, h) or _near_inventory_bar((px, py), w, h):
+                return False
+            if is_modal:
+                if not modal_box:
+                    return False
+                mx, my, mw, mh = modal_box
+                return mx < px < mx+mw and my < py < my+mh
+            return True
+        target = recovery.alternative(st, cur_scene, obs, w, h, valid, _all_portal_points(cur_scene))
+        st.recovery[cur_scene.id] = remaining - 1
+        if remaining == 1:
+            st.routes[cur_scene.id] = st.routes.get(cur_scene.id, [])[-4:]
+        if target:
+            x, y = target
+            st.last_meta = dict(kind="tap", scene=cur_scene.id, norm_pt=target,
+                                summary=f"loop recovery ({x},{y})")
+            from evaluation import metrics
+            metrics.emit("Recovery", scene=cur_scene.id, x=x, y=y, remaining=remaining-1)
+            if metrics.current():
+                metrics.current().context.update(scene=cur_scene.id, purpose="loop_recovery")
+            print(f"[VLM-YEREL {cur_scene.id}] Yeni hedef {target}", flush=True)
+            _save_memory(st)
+            return {"id": obs["id"], "op":"tap", "xy": list(_norm_to_px(x,y,w,h))}
+        # No safe local candidate: ask for a different tool or unexplored route.
+        st.recovery[cur_scene.id] = 0
+
     # Step 3: Fast macro_queue backup tap in main room.
     while st.macro_queue and not is_modal:
         nxt = st.macro_queue.pop(0)
@@ -3353,6 +3435,11 @@ def _decide(obs, bgr):
             extra_warning=extra_warn, tool_mode=tool_mode, attached_clues=attached_clues,
             local_top_text=local_top, in_solve_hud=in_solve_hud,
         )
+        recent_route = st.routes.get(cur_scene.id, [])
+        if recent_route and not in_solve_hud:
+            prompt += (f"\nRecent executed taps here (0..1000): {recent_route[-10:]}. "
+                       "Avoid repeating these routes without new evidence. Prefer a new "
+                       "tool combination, unused clue or unvisited object.")
         try:
             if extra_images:
                 plan = _call_gemini(api_key, turn_model, jpeg_b64, prompt, extra_images=extra_images)

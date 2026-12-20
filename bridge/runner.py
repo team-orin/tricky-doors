@@ -7,6 +7,7 @@ from pathlib import Path
 
 import cv2
 from .env import TrickyDoorsEnv
+from .focus import FocusGuard, PauseCancelled, Reobserve
 from .schema import validate
 from models import POLICIES
 from evaluation import metrics
@@ -22,7 +23,29 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
 
     try:
         current = env.reset()
-        for i in range(steps + 1):
+        live_guard = isinstance(guard, FocusGuard)
+        play_start = time.perf_counter()
+        if live_guard:
+            if guard.play_start is None:
+                guard.play_start = play_start - guard.paused
+            play_start = guard.play_start + guard.paused
+        watch_end = episode == 1 and not simulated and not preview and recorder is not None
+        if watch_end:
+            from perception.completion import confirm, record
+
+        def finished(image):
+            seconds = round(time.perf_counter() - play_start, 3)
+            final = confirm(image, env.read)
+            if final is None:
+                return False
+            record(recorder, final, seconds)
+            emit(episode_completed=True, completion_s=seconds)
+            return True
+
+        for i in range(guard.offset if live_guard else 0, steps + 1):
+            if live_guard:
+                guard.offset = i
+                guard()
             obs, frame = current
             if recorder:
                 recorder.step = i+1
@@ -30,6 +53,13 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
                 if recorder.cancelled():
                     recorder.meta["interrupted"] = True
                     break
+            # Check the last observation even when the step budget has just expired.
+            if watch_end and finished(frame):
+                emit(observation=obs)
+                break
+            if getattr(recorder, "gallery", None):
+                from evaluation.presentation import capture
+                capture(recorder, "observe", obs, frame)
             if i == 0:
                 print("BGR:", frame.shape, "size:", obs["size"])
             obs['simulated'] = simulated
@@ -50,6 +80,8 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
                 recorder.context = {}
                 recorder.detect_start = started
             for name, policy in policies:
+                if live_guard:
+                    guard()
                 action = deepcopy(metrics.call_policy(name, policy, deepcopy(obs), frame.copy()))
                 if action is not None:
                     break
@@ -61,6 +93,8 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
                 metrics.emit("Errors", category="coordinate" if "pixels" in str(exc) or "hint" in str(exc)
                              else "schema", policy=name, error=str(exc))
                 raise
+            if live_guard:
+                guard()
             decision_ms = metrics.ms(started)
             proposed, selected = action, name
             if recorder and recorder.cancelled():
@@ -72,7 +106,12 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
                 if action["op"] != "stop":
                     action = {"id": obs["id"], "op": "wait"}
                 name = "preview"
+            # A final overlay can appear during a slow model call.
+            if watch_end and action["op"] in ("tap", "drag", "stop") and finished(env.read()):
+                break
             emit(decision=action, policy=name)
+            if live_guard:
+                guard.offset = i + 1
             current = env.step(action, name)
             if recorder:
                 previous = current[0]["previous"] if current else {}
@@ -88,7 +127,11 @@ def run(game, guard, policies, steps, episode, split, log, delay=.7,
                              change=previous.get("change"), decision_ms=decision_ms,
                              cycle_ms=metrics.ms(started), candidates=len(obs["candidates"]),
                              inventory=len(obs["inventory"]))
-                metrics.evidence(recorder.folder, i+1, frame, current[1] if current else None, proposed)
+                if getattr(recorder, "gallery", None):
+                    actual = previous["action"] if current else action
+                    capture(recorder, "action", frame, actual, current[1] if current else None)
+                else:
+                    metrics.evidence(recorder.folder, i+1, frame, current[1] if current else None, proposed)
             if current is None:
                 break
     except RuntimeError as exc:
@@ -103,6 +146,7 @@ def add_command(commands):
     p = commands.add_parser("live", help="Preview team models on Steam or --mock")
     p.add_argument("--apply", action="store_true", help="Execute proposals (default: preview)")
     p.add_argument("--mock", action="store_true", help="Use simulated room without Steam")
+    p.add_argument("--presentation", action="store_true", help="Save game-only presentation material")
     p.add_argument("--frames", action="store_true", help="Save PNG frames beside JSONL")
     p.add_argument("--policy", action="append", help="Ordered module:function override")
     p.add_argument("--steps", type=int, default=1)
@@ -149,9 +193,18 @@ def execute(a):
             metrics.current().meta["log"] = path.name
         print(path, "APPLY" if a.apply else "PREVIEW")
         with path.open("x", encoding="utf-8") as log:
-            run(game, guard, policies, a.steps, a.episode, a.split, log,
-                delay=0 if a.mock else .7, preview=not a.apply, simulated=a.mock,
-                frames=a.out if a.frames else None, popups=popups, burst=a.burst)
+            while True:
+                try:
+                    return run(game, guard, policies, a.steps, a.episode, a.split, log,
+                               delay=0 if a.mock else .7, preview=not a.apply, simulated=a.mock,
+                               frames=a.out if a.frames else None, popups=popups, burst=a.burst)
+                except Reobserve:
+                    # Discard stale coordinates, pending macros and the old capture.
+                    # A new observation ID reloads the saved graph, not a new metrics session.
+                    log.write(json.dumps({"resumed": True, "paused_s": guard.paused}) + "\n")
+                    log.flush()
+                except PauseCancelled:
+                    return
 
     if a.mock:
         from tests.fake_game import FakeGame
@@ -176,16 +229,16 @@ def execute(a):
         # Match the capture and input dimensions to the client area.
         game.W, game.H = rect[2:]
 
-        def guard():
-            if (user32.GetForegroundWindow() != hwnd or user32.IsIconic(hwnd)
-                    or min(rect[2:]) < 50 or game._client_rect() != rect):
-                raise RuntimeError("Game lost focus or window geometry changed")
-
+        guard = FocusGuard(game, user32, rect, metrics.current())
+        game.input_guard = guard
+        if metrics.current():
+            metrics.current().focus_guard = guard
         session(game, guard)
     except AgentInterrupted as reason:
         recorder = metrics.current()
         if recorder is not None:
             recorder.meta["interrupted"] = True
+            recorder.meta["interrupt_reason"] = str(reason)
         print(reason)
     finally:
         game.sct.close()

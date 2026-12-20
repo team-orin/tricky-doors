@@ -99,6 +99,10 @@ class Session:
         self.folder.mkdir(parents=True, exist_ok=False)
         self.stream = (self.folder / "events.jsonl").open("w", encoding="utf8", buffering=1)
         print("Metrics:", self.folder.resolve(), file=sys.stderr, flush=True)
+        if command == "live" and meta.get("presentation"):
+            from evaluation.presentation import Gallery
+            self.gallery = Gallery(self.folder)
+            self.meta["vlm_enabled"] = os.getenv("TRICKY_VLM", "1") not in ("0", "false", "off")
 
     def add(self, table, **fields):
         row = dict(step=self.step, elapsed_s=round(time.perf_counter()-self.start, 5), **fields)
@@ -165,6 +169,12 @@ class Session:
             except Exception as exc:
                 print("Dashboard export failed, retry with main.py dashboard:", exc, file=sys.stderr)
 
+        if hasattr(self, "gallery"):
+            try:
+                self.gallery.finish(self.tables, stats)
+            except Exception as exc:
+                print("Sunum raporu oluşturulamadı:", exc, file=sys.stderr)
+
 
 @contextmanager
 def measure(command, root=None, *, persist=True, **meta):
@@ -184,9 +194,11 @@ def measure(command, root=None, *, persist=True, **meta):
             if persist:
                 if status == "finished" and run.meta.get("interrupted"):
                     status = "interrupted"
+                if status == "finished" and run.meta.get("episode_completed"):
+                    status = "completed"
                 run.finish(status)
         except Exception as error:
-            if status == "finished":
+            if status in ("finished", "completed"):
                 raise
             print("Metrics export failed:", error, file=sys.stderr)
 
@@ -194,12 +206,14 @@ def measure(command, root=None, *, persist=True, **meta):
 def execute(args, version):
     meta = {k: getattr(args, k) for k in ("episode","steps","split","mock","apply","type","backend","start_percent")
             if hasattr(args,k)}
+    if getattr(args, "presentation", False):
+        meta["presentation"] = True
     with measure(args.cmd, version=version, **meta) as run:
         start = time.perf_counter()
         try:
             return args.f(args)
         finally:
-            run.add("Timing", command=args.cmd, duration_ms=ms(start))
+            run.add("Timing", command=args.cmd, duration_ms=max(0, ms(start) - 1000*run.meta.get("paused_s", 0)))
 
 def puzzle(name):
     run = current()

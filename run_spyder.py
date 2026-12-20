@@ -8,8 +8,9 @@ import tempfile
 EPISODE = 1             # Oyunda açık olan bölüm. Bu değer bölüm seçmez.
 POLICY = None           # Varsayılan sıra veya ör. "models.apartment:decide"
 APPLY = True            # True gerçek oyunda fareyi kontrol eder.
-STEPS = 1000              # En fazla kaç karar alınacak?
+STEPS = 10000              # En fazla kaç karar alınacak?
 MOCK = False            # True ile Steam olmadan örnek odayı çalıştırın.
+PRESENTATION_MODE = True  # Bölüm 1 için sunum galerisi ve adım videosu.
 SAVE_FRAMES = False     # Görüntüleri data/live altında sakla.
 USE_VLM = True        # True ile yapılandırılmış dış model kullanılabilir.
 
@@ -25,6 +26,8 @@ def main():
         raise FileNotFoundError(f"{python} bulunamadı. README'deki Kurulum adımlarını uygulayın.")
 
     cmd = [str(python), "-u", "main.py", "live", "--steps", str(STEPS)]
+    if PRESENTATION_MODE and EPISODE == 1:
+        cmd.append("--presentation")
     if MOCK:
         cmd.append("--mock")
     else:

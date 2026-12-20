@@ -171,20 +171,38 @@ class WindowsGame(Device):
 
     def tap(self, x, y):
         self._check_failsafe()
-        if user32.GetForegroundWindow() != self.hwnd:
+        guard = getattr(self, "input_guard", None)
+        if guard:
+            guard()
+        elif user32.GetForegroundWindow() != self.hwnd:
             self.focus()
         sx, sy = self._to_screen(x, y)
         self._move(sx, sy); time.sleep(0.04)
+        if guard:
+            guard()
         _mouse(MOUSEEVENTF_LEFTDOWN); time.sleep(0.06); _mouse(MOUSEEVENTF_LEFTUP)
 
     def drag(self, x1, y1, x2, y2, ms: int = 300):
         self._check_failsafe()
         a, b = self._to_screen(x1, y1), self._to_screen(x2, y2)
-        self._move(*a); time.sleep(0.05); _mouse(MOUSEEVENTF_LEFTDOWN)
+        guard = getattr(self, "input_guard", None)
+        if guard:
+            guard()
+        self._move(*a); time.sleep(0.05)
+        if guard:
+            guard()
+        _mouse(MOUSEEVENTF_LEFTDOWN)
         steps = max(8, ms // 15)
-        for i in range(1, steps + 1):
-            self._move(int(a[0] + (b[0] - a[0]) * i / steps), int(a[1] + (b[1] - a[1]) * i / steps)); time.sleep(ms / 1000 / steps)
-        _mouse(MOUSEEVENTF_LEFTUP)
+        try:
+            for i in range(1, steps + 1):
+                if guard and not guard.cloud_ready():
+                    break
+                self._move(int(a[0] + (b[0] - a[0]) * i / steps), int(a[1] + (b[1] - a[1]) * i / steps))
+                time.sleep(ms / 1000 / steps)
+        finally:
+            _mouse(MOUSEEVENTF_LEFTUP)
+        if guard:
+            guard()
 
     def back(self):
         # ESC tuşu (oyun menüsünde geri / popup kapatma)
