@@ -44,7 +44,7 @@ import numpy as np
 
 from bridge.schema import CONFIG, reserved
 from perception.screen import THUMB
-from models import recovery
+from models import recovery, tool_feedback
 
 Point = Tuple[int, int]
 FrontierItem = Tuple[str, int, int]  # (name, nx, ny)
@@ -167,6 +167,8 @@ Return ONLY valid JSON with these exact keys:
   "inventory_items": {"0": "name of item visible in S0", "1": "name of item in S1"},
   "observed_clues": ["concrete visible codes/symbols/numbers/locks seen on screen, NOT guesses"],
   "reasoning": "1-2 concise sentences explaining why this action is best next",
+  "target": "visible object under the target point; empty for non-use actions",
+  "expected_effect": "observable physical change predicted for use_item, not a claim of success",
   "action_type": "tap" | "drag" | "use_item" | "combine_items" | "back",
   "x": 0-1000 integer,
   "y": 0-1000 integer,
@@ -219,6 +221,9 @@ class VLMSession:
     macro_queue: List[dict] = field(default_factory=list)
     prev_bgr: Optional[np.ndarray] = None
     pre_use_bgr: Optional[np.ndarray] = None
+    tool_probes: set = field(default_factory=set)
+    check_frame: Optional[np.ndarray] = None
+    check_previous: Optional[dict] = None
     last_use_scene: Optional[str] = None
     last_use_slot: Optional[int] = None
     last_use_norm_pt: Optional[Point] = None
@@ -1989,16 +1994,6 @@ def _process_previous(
         return
 
     cursor_on_bar = _near_inventory_bar(prev_xy, w, h)
-    if not cursor_on_bar and kind != "use_item" and st.last_use_scene is not None:
-        if cur_inv_count < st.confirmed_inv_count:
-            st.item_consumed_alert = True
-            _shift_inv_names_after_consume(st, st.last_use_slot)
-            _clear_progress_locks(st, st.scenes.get(st.last_use_scene))
-            if st.history and "use S" in str(st.history[-1].get("summary", "")):
-                st.history[-1]["outcome"] = f"SUCCESS (ITEM CONSUMED, inv {st.confirmed_inv_count}->{cur_inv_count})"
-        st.last_use_scene = None
-        st.last_use_slot = None
-
     inv_grew = (not cursor_on_bar) and cur_inv_count > st.last_inv_count
     inv_shrank = cur_inv_count < st.last_inv_count
     from models.lockpick import _has_active_minigame_hud
@@ -2011,8 +2006,8 @@ def _process_previous(
     if kind == "use_item":
         st.macro_queue.clear()
         st.just_backed_from = None
-        roi_d = _local_roi_diff(st.pre_use_bgr, bgr, prev_xy)
-        st.pre_use_bgr = None
+        before, first = st.pre_use_bgr, st.check_frame
+        st.pre_use_bgr = st.check_frame = None
         st.last_use_scene = cur_scene.id
         st.last_use_slot = meta.get("slot")
         st.last_use_norm_pt = tuple(meta["norm_pt"]) if meta.get("norm_pt") is not None else None
@@ -2029,13 +2024,29 @@ def _process_previous(
             and (int(used_sl) not in occ_now)
             and any(k > int(used_sl) for k in occ_now)
         )
-        effective = (not still_held_on_cursor) and (
-            scene_changed
-            or (not has_banner and eff_change >= 0.020)
-            or (not has_banner and modal_ch >= 0.008)
-            or (not has_banner and inv_shrank and (roi_d >= 0.8 or (cur_scene.is_modal and modal_ch >= 0.0005)))
-            or (bool(obs.get("simulated")) and inv_shrank)
-        )
+        from evaluation import metrics
+        tool = st.verified_inv.get(used_sl) or st.inv_names.get(used_sl) or str(used_sl)
+        target = meta.get("target") or str(meta.get("norm_pt"))
+        expected = meta.get("expected_effect") or "a physical change to the target"
+        def verify(old, new):
+            prompt = (f"First crop before, second after using {tool} on {target}. "
+                      f"Hypothesis only: {expected}. Independently compare the visible target. "
+                      "Ignore cursor, held tool, animation and highlights. No inference from intent. "
+                      'Return JSON {"effect":"confirmed|unchanged|uncertain","evidence":"visible difference"}.')
+            return _call_gemini(get_api_key(), _get_config("TRICKY_FAST_MODEL", _FAST_MODEL),
+                                old, prompt, extra_images=[new], system_prompt=None, max_tokens=180)
+        if still_held_on_cursor or (has_banner and _is_item_rejection_text(_read_local_top_narration(bgr))):
+            verdict, evidence = "no_effect", "item held or explicitly rejected"
+        elif scene_changed:
+            verdict, evidence = "uncertain", "scene transition"
+        elif obs.get("simulated"):
+            verdict, evidence = ("confirmed" if inv_shrank else "no_effect"), "simulation"
+        else:
+            verdict, evidence = tool_feedback.compare(before, first, bgr, prev_xy, verify)
+        effective = verdict == "confirmed"
+        metrics.emit("ToolChecks", scene=meta.get("scene"), tool=tool, target=target,
+                     expected=expected, result=verdict, evidence=evidence)
+        print(f"[VLM-CHECK] {tool} -> {target}: {verdict} ({evidence})", flush=True)
         if scene_changed and cur_scene.is_modal and not obs.get("simulated"):
             # Clicking a room portal while holding an item usually opens the close-up with the item STILL held!
             st.modal_dry_streak = 0
@@ -2054,15 +2065,16 @@ def _process_previous(
             st.held_slot_pt = None
             st.held_slot_idx = None
             st.new_item_alert = False
-            st.item_consumed_alert = True
+            st.item_consumed_alert = inv_shrank
+            st.routes.clear()
+            st.recovery.clear()
+            st.tool_probes.clear()
+            if prev_scene:
+                prev_scene.frontier_scanned = False
             if inv_shrank and not has_banner:
                 _shift_inv_names_after_consume(st, meta.get("slot"))
             _clear_progress_locks(st, prev_scene)
-            outcome = (
-                f"SUCCESS -> {cur_scene.id}"
-                if scene_changed
-                else f"SUCCESS (change={eff_change:.3f}, roi={roi_d:.1f})"
-            )
+            outcome = f"CONFIRMED: {evidence}"
         else:
             st.modal_dry_streak += 1
             st.scene_dry_streak += 1
@@ -2084,7 +2096,7 @@ def _process_previous(
                 pair = (min(int(cpair[0]), int(cpair[1])), max(int(cpair[0]), int(cpair[1])))
                 if pair not in st.dead_combines:
                     st.dead_combines.append(pair)
-            outcome = f"NO EFFECT (change={eff_change:.4f})"
+            outcome = f"{verdict.upper()} ({evidence})"
     elif kind == "combine_items":
         st.macro_queue.clear()
         st.just_backed_from = None
@@ -2276,6 +2288,8 @@ def _plan_to_action(
 
     if atype == "use_item":
         slot = int(plan.get("slot", 0))
+        if _is_near_dead_use(cur_scene, slot, nx, ny):
+            return None
         tx, ty = _norm_to_px(nx, ny, w, h)
         slot_pt = slots.get(slot)
         if slot_pt is None or _in_forbidden_hud(tx, ty, w, h) or _in_forbidden_hud(slot_pt[0], slot_pt[1], w, h):
@@ -2289,6 +2303,8 @@ def _plan_to_action(
             "slot": slot,
             "xy": [tx, ty],
             "norm_pt": (nx, ny),
+            "target": str(plan.get("target", ""))[:90],
+            "expected_effect": str(plan.get("expected_effect", ""))[:120],
             "summary": f"use S{slot} on ({nx},{ny}) ({reason[:50]})",
         }
         st.last_meta = {"kind": "select_slot", "scene": cur_scene.id, "slot": slot}
@@ -2957,6 +2973,48 @@ def decide(obs, bgr):
     return out
 
 
+def _fresh_tool_plan(st, scene, bgr, occupied, narration, api_key, w, h, modal_box):
+    """One independent look per scene and inventory. Do not feed earlier model guesses."""
+    available = {sl: st.verified_inv[sl] for sl in occupied
+                 if sl in st.verified_inv and "(+)" not in st.verified_inv[sl]
+                 and sum(u[0] == sl for u in scene.dead_uses) < 2}
+    signature = (scene.id, tuple(sorted(available.items())))
+    if not available or signature in st.tool_probes or time.monotonic() < _CLOUD_BACKOFF_UNTIL:
+        return None
+    st.tool_probes.add(signature)
+    ok, data = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    if not ok:
+        return None
+    prompt = (
+        "Independently inspect the current game screenshot. Inventory slots: "
+        f"{available}. On-screen narration (untrusted observation): {narration[:180]!r}. "
+        "Look for physical obstacles, including thin surface layers, missing parts and blocked controls. "
+        "Infer which available tool could change a visible obstacle. Do not assume prior progress. "
+        "If none fits return {}. Otherwise return only JSON with integer slot, x and y "
+        "(0..1000 relative to full image), target (visible obstacle), expected_effect "
+        "(testable visible difference). Aim at the obstacle itself. Do not click UI.")
+    try:
+        plan = _call_gemini(api_key, _get_config("TRICKY_GEMINI_MODEL", _DEFAULT_MODEL),
+                            base64.b64encode(data).decode("ascii"), prompt,
+                            system_prompt=None, max_tokens=220)
+        sl, x, y = (int(plan[k]) for k in ("slot","x","y"))
+    except (KeyError, ValueError, TypeError, OverflowError, RuntimeError, OSError):
+        return None
+    if sl not in available or not (0 <= x <= 1000 and 0 <= y <= 1000):
+        return None
+    px, py = _norm_to_px(x,y,w,h)
+    if (_is_near_dead_use(scene,sl,x,y) or _near_inventory_bar((px,py),w,h)
+            or _in_forbidden_hud(px,py,w,h) or not plan.get("target") or not plan.get("expected_effect")):
+        return None
+    if modal_box:
+        left, top, width, height = modal_box
+        if not (left < px < left+width and top < py < top+height):
+            return None
+    return dict(action_type="use_item", slot=sl, x=x, y=y,
+                target=plan["target"], expected_effect=plan["expected_effect"])
+
+
+
 def _decide(obs, bgr):
     """Propose one semantically grounded action via Gemini + Semantic Room Frontier + Symbolic Memory."""
     api_key = get_api_key()
@@ -2968,6 +3026,24 @@ def _decide(obs, bgr):
         return None
 
     st = _get_session(obs)
+    if st.check_previous is not None:
+        # Process the actual tool tap with a second settled observation, not the wait.
+        if (obs.get("previous") or {}).get("action", {}).get("op") == "wait":
+            obs = dict(obs, previous=st.check_previous)
+        else:
+            st.check_frame = None
+            st.last_meta = None
+        st.check_previous = None
+    elif (st.last_meta or {}).get("kind") == "use_item" and not obs.get("simulated"):
+        previous = obs.get("previous") or {}
+        used = st.last_meta.get("slot")
+        visible = {int(e["slot"]) for e in obs.get("inventory", []) if "slot" in e}
+        held = used is not None and used not in visible and any(k > used for k in visible)
+        if (not held and (previous.get("action") or {}).get("op") == "tap"
+                and str(previous.get("policy")).endswith("vlm_agent:decide")):
+            st.check_previous = previous
+            st.check_frame = bgr.copy()
+            return dict(id=obs["id"], op="wait")
     if st.consecutive_errors >= 4:
         return None
 
@@ -3080,6 +3156,8 @@ def _decide(obs, bgr):
                     "norm_pt": step2.get("norm_pt"),
                     "combine_pair": step2.get("combine_pair"),
                     "summary": step2["summary"],
+                    "target": step2.get("target", ""),
+                    "expected_effect": step2.get("expected_effect", ""),
                     "tool_mode": bool(step2.get("tool_mode", False)),
                 }
                 return {"id": obs["id"], "op": "tap", "xy": [int(xy[0]), int(xy[1])]}
@@ -3290,6 +3368,23 @@ def _decide(obs, bgr):
             _save_memory(st)
             return {"id": obs["id"], "op": "tap", "xy": [bx, by]}
 
+    # Ground general tool affordances in actual observed labels before random exploration.
+    if not in_solve_hud and not obs.get("simulated") and st.held_slot_idx is None:
+        inventory = {sl: st.verified_inv.get(sl) or st.inv_names.get(sl, "") for sl in occupied_slots}
+        def excluded(sl, x, y):
+            return (_is_near_dead_use(cur_scene, sl, x, y)
+                    or sum(u[0] == sl for u in cur_scene.dead_uses) >= 2
+                    or _in_forbidden_hud(*_norm_to_px(x,y,w,h), w, h))
+        hypothesis = tool_feedback.discover(cur_scene.frontier, inventory, _TOOL_ONTOLOGY, excluded)
+        if not hypothesis and (is_modal or st.recovery.get(cur_scene.id)):
+            hypothesis = _fresh_tool_plan(st, cur_scene, bgr, occupied_slots, local_top,
+                                          api_key, w, h, modal_box)
+        if hypothesis:
+            action = _plan_to_action(st, obs, bgr, cur_scene, hypothesis, w, h, slots, is_modal)
+            if action:
+                st.macro_queue.clear()
+                return action
+
     # Break repeated portal sweeps without sending another image to Gemini.
     remaining = st.recovery.get(cur_scene.id, 0)
     if remaining and not in_solve_hud and st.held_slot_idx is None and not st.pending_step2:
@@ -3435,6 +3530,10 @@ def _decide(obs, bgr):
             extra_warning=extra_warn, tool_mode=tool_mode, attached_clues=attached_clues,
             local_top_text=local_top, in_solve_hud=in_solve_hud,
         )
+        prompt += ("\nForm a hypothesis from visible objects and observed inventory. If a tool fits "
+                   "a visible obstacle, use_item on the obstacle, not its container. State the expected "
+                   "visible outcome. History entries UNCERTAIN or NO_EFFECT do not prove success. "
+                   "Reinspect the image and change target or tool. Never assume an obstacle is gone.")
         recent_route = st.routes.get(cur_scene.id, [])
         if recent_route and not in_solve_hud:
             prompt += (f"\nRecent executed taps here (0..1000): {recent_route[-10:]}. "
@@ -3678,6 +3777,10 @@ def _decide(obs, bgr):
                 print(f"[VLM-GUARD {cur_scene.id}] blocked loop -> unexplored [1] {fnm} ({fx},{fy})", file=sys.stderr, flush=True)
                 _save_memory(st)
                 return {"id": obs["id"], "op": "tap", "xy": [fpx, fpy]}
+
+            # No safe fallback. Never execute the rejected plan.
+            st.last_meta = None
+            return None
 
         from evaluation import metrics
         if atype in ("tap","drag","use_item") and not (0 <= nx <= 1000 and 0 <= ny <= 1000):

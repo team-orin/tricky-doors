@@ -8,7 +8,7 @@ import tempfile
 EPISODE = 1             # Oyunda açık olan bölüm. Bu değer bölüm seçmez.
 POLICY = None           # Varsayılan sıra veya ör. "models.apartment:decide"
 APPLY = True            # True gerçek oyunda fareyi kontrol eder.
-STEPS = 10000              # En fazla kaç karar alınacak?
+STEPS = 5000              # En fazla kaç karar alınacak?
 MOCK = False            # True ile Steam olmadan örnek odayı çalıştırın.
 PRESENTATION_MODE = True  # Bölüm 1 için sunum galerisi ve adım videosu.
 SAVE_FRAMES = False     # Görüntüleri data/live altında sakla.
